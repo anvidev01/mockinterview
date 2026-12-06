@@ -1,9 +1,9 @@
 # Project State & Milestone Tracker (`STATE.md`)
 
 ## Current Phase
-- **Active Phase**: Phase 4 Complete & Deployed to Vercel Production (`https://mocklingo.vercel.app`)
-- **Website Build Status**: Complete working editorial studio (`/`, `/workbench`, `/session`, `/debrief`, `/charter`) deployed on Vercel (`prj_ycOHLfIga5zrpUqiVGD3ktzv8oTw`) and ready for Phase 2 backend/LLM/STT integration
-- **Overall Verification Status**: `tsc --noEmit` (0 errors), `eslint .` (0 errors, 0 warnings), `vitest run` (12/12 pass), `vite build` (pass, 868ms), Live Browser Desktop (`1470x900`) & Mobile (`390x844`) verified (0 console/network errors, 0px overflow), Vercel production `/` and `/workbench` deep-link verified (`200 OK`)
+- **Active Phase**: Rebuild Phase 1 Complete -> Transitioning to Rebuild Phase 2 (Isolated Swarm Rebuild)
+- **Website Build Status**: Baseline deployed at `https://mocklingo.vercel.app`; forensic audit, startup teardown, and anti-slop spec complete (`DEC-007`–`DEC-009`)
+- **Overall Verification Status**: Phase 0 (`GEMINI.md`) synced; Phase 1 (`@auditor`, `@market-researcher`, `@design-architect`) logged in `RESEARCH_AND_ARCH.md` & `DECISIONS.md`
 
 ## Completed Milestones
 - [x] **Phase 0**: Inspected Git repository (`main`, `origin` `https://github.com/anvidev01/mockinterview.git`), created `GEMINI.md` and `docs/memory/` (`7ac4c16`)

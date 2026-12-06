@@ -51,3 +51,27 @@
 - **Alternatives Researched**: Hardcoding mock JSON directly inside React components; writing throwaway prototype hooks that must be rewritten when APIs arrive.
 - **Rationale & Evidence**: Ensures Phase 1 deterministic engines (real keyword/gap parsing, adaptive probe selection, heuristic STAR/evidence scoring, and persistent retake delta calculations) run cleanly in-browser today while allowing a one-line swap to REST/SSE endpoints in Phase 2.
 - **Trade-offs**: Slightly more upfront TypeScript interface scaffolding in `src/domains/interview/`, paying off directly in Phase 2 maintainability.
+
+## DEC-007: Display Typography & Contrast Upgrade (Bricolage Grotesque + WCAG AA Studio Tokens)
+- **Date**: 2026-12-06
+- **Status**: Accepted (Supersedes `Instrument Serif` + `#94784E` ochre from `DEC-004`)
+- **Decision**: Replace `Instrument Serif` (thin 400 display with single italicized accent words) with upright `Bricolage Grotesque` (weights `600`/`700`, `-0.035em` tracking), retain `Plus Jakarta Sans` for UI/body, restrict `Newsreader` strictly to quoted interviewer prompts and transcript excerpts, and delete `--color-ochre` (`#94784E`, 3.5:1 fail) in favor of WCAG AA/AAA tokens (`--color-paper: #FAF9F6`, `--color-surface: #F2EFE9`, `--color-surface-raised: #FFFFFF`, `--color-ink: #141413`, `--color-muted: #524F4A`, `--color-subtle: #635F59`, `--color-terracotta: #A8381B`, `--color-forest: #1B5E3A`, `--color-amber: #854D0E`, `--color-crimson: #991B1B`).
+- **Alternatives Researched**: Keeping `Instrument Serif` without italics; dark-mode slate/amber studio (`#0F0F10`); Inter-only monochrome.
+- **Rationale & Evidence**: `@auditor` verified `#94784E` failed WCAG AA 4.5:1 on all light surfaces (`3.50:1`–`4.02:1`), while `@design-architect` identified thin 400 serif + single italicized accent word as a signature 2026 AI-slop tell. `Bricolage Grotesque` delivers high-authority startup character while keeping editorial transcript readability via `Newsreader` and `JetBrains Mono`.
+- **Trade-offs**: Slightly bolder geometric header presence; mitigated by strict 1px hairline structure and generous paper margins.
+
+## DEC-008: Flattened Hairline Ledger Architecture (Zero Cards-Inside-Cards & Zero Em-Dash Spam)
+- **Date**: 2026-12-06
+- **Status**: Accepted
+- **Decision**: Eliminate all nested `HairlinePanel`-within-`HairlinePanel` / bordered sub-cards across `/`, `/workbench`, `/session`, `/debrief`, and `/charter`. Use `1px` `divide-y`/`divide-x` internal rules and subtle surface bands (`#FAF9F6` vs `#F2EFE9` vs `#FFFFFF`) instead, remove all `30+` em-dash (`—`) occurrences from titles, headings, copy, and generated prompts/rewrites, and replace generic SaaS comparison copy with product-native calibration tables.
+- **Alternatives Researched**: Soft elevated shadow cards; bento grid tiles.
+- **Rationale & Evidence**: `@auditor` and `@design-architect` flagged nested bordered boxes, repetitive equal-weight 3-column sections, and em-dash headline spam as primary "vibecoded" tells.
+- **Trade-offs**: Requires crisp alignment of internal hairline rules across breakpoints.
+
+## DEC-009: Startup Conversion Hooks (Hero Custom Resume+JD Stage, Requirement Coverage Bar & Hire Calibration)
+- **Date**: 2026-12-06
+- **Status**: Accepted
+- **Decision**: Promote `HeroMicroSimulator` to a `7/12` above-the-fold product stage supporting both role/bar presets AND inline custom Resume + JD paste, add a live 4-step **Requirement Coverage Bar** (`Context -> Mechanics -> Trade-offs -> Quantified Result`) during adaptive probing, and map overall rubric scores to an explicit **Hire Calibration Scale** (`Strong Hire`, `Hire`, `Leaning Hire`, `Leaning No Hire`, `No Hire`) alongside natural first-person resume-anchored rewrites.
+- **Alternatives Researched**: Preset-only hero preview; raw `0-100` numeric score without hiring-committee calibration.
+- **Rationale & Evidence**: `@market-researcher` teardown of Hello Interview, Interviewing.io, ClearRound, Expert Hire, Huru, Linear, Stripe, and Vercel showed hero-first live input + committee verdict calibration + step coverage bars are top conversion and trust drivers.
+- **Trade-offs**: Adds compact preset/custom tab toggling inside the Hero stage; kept clean via `divide-y` internal framing.

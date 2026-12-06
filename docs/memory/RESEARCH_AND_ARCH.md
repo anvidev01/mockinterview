@@ -165,3 +165,27 @@ tests/
 4. **Streaming-Ready State Machine**: `useInterviewSession` models `idle -> analyzing -> streaming -> ready`, allowing token-by-token LLM responses via `ReadableStream`/SSE to drop straight into `AdaptiveFollowUpCard`.
 5. **Document & Speech Ports**: Pasted text / `.txt`/`.md` local upload and optional browser `SpeechRecognition` sit behind `useSpeechDictation` and document intake helpers, ready for server-side PDF/DOCX extraction (`/api/v1/documents/parse`) and Whisper/Deepgram STT.
 6. **Zero-Login Tryout + Opt-In Sync**: Anonymous browser sessions persist locally first; Phase 2 layers user accounts and cloud Postgres persistence without blocking initial interactive proof.
+
+---
+
+## 5. Second-Pass Forensic Audit, Startup Extraction & Anti-Slop Rebuild Spec
+
+### A. Forensic Removal Checklist (`@auditor`)
+1. **Em-Dash Spam (`30+` hits)**: Remove `—` from `index.html`, `HomePage`, `WorkbenchPage`, `CharterPage`, `SiteFooter`, `HeroMicroSimulator`, `GapProbeMatrix`, `ResponseComposer`, `CitedTranscriptViewer`, `MicroRetakePanel`, `gapAnalyzer.ts`, `adaptiveFollowUp.ts`, `rubricScorer.ts`, and `presets.ts`.
+2. **Thin Serif + Italic Accent Word**: Remove `Instrument Serif` 400-weight display + `<span className="italic text-terracotta">` on `HomePage.tsx` and `WorkbenchPage.tsx`.
+3. **Cards-Inside-Cards & Equal-Weight Grids**: Flatten all nested `HairlinePanel` / `rounded-sm border` sub-boxes across every route using `divide-y`/`divide-x` rules; replace repetitive `Anatomy 01/02/03` cadence and generic SaaS comparison copy (`TRANSPARENCY_ROWS`) + `"Interactive Studio"` navbar badge + developer meta-jargon in `SiteFooter`.
+4. **WCAG AA Contrast Fixes**: Delete `--color-ochre` (`#94784E`, `3.50:1` fail) and low-opacity `text-muted/60` / `opacity-75` styles.
+5. **Engine & Hero Polish**: Fix `gapAnalyzer.ts:buildThemeLabel` awkward truncations, replace `rubricScorer.ts:buildStrongerRewrite` robotic `"Context: ... Personal Action & Anchor: ..."` template with natural first-person prose, and add inline Custom Resume + JD mode in `HeroMicroSimulator`.
+
+### B. Startup Benchmarks & Elevated Features (`@market-researcher`)
+- **Mock-Interview Benchmarks**: *Hello Interview*, *Interviewing.io*, *Final Round AI*, *Yoodli*, *Expert Hire*, *ClearRound*, *Huru*.
+- **Software Craft Benchmarks**: *Linear*, *Stripe*, *Vercel*, *Raycast*, *Cron / Notion*.
+- **Elevated Mechanics**:
+  1. **Hero-First Custom Resume + JD Gap & Skill-Delta Matcher** (`7/12` above-the-fold product stage supporting both role/seniority presets and direct Resume+JD paste).
+  2. **Requirement Coverage Bar** (`Context`, `Mechanics`, `Trade-offs`, `Quantified Result`) updated live during Hero probe and `/session`.
+  3. **Hire Calibration Scale** (`Strong Hire` / `Hire` / `Leaning Hire` / `Leaning No Hire` / `No Hire`) integrated into `ScoreBadge`, Hero preview, and `/debrief`.
+
+### C. Upgraded Token & Layout Spec (`@design-architect`)
+- **Palette**: `#FAF9F6` (`paper`), `#F2EFE9` (`surface`), `#FFFFFF` (`surface-raised`), `#DED9CE` (`hairline`), `#C2BBB0` (`hairline-strong`), `#141413` (`ink`, 17.5:1), `#524F4A` (`muted`, 7.74:1), `#635F59` (`subtle`, 6.02:1), `#A8381B` (`terracotta` sole accent, 6.14:1, `-hover: #8C2D14`, `-soft: #F9ECE8`), semantic rubric-only `--color-forest: #1B5E3A`, `--color-amber: #854D0E`, `--color-crimson: #991B1B`.
+- **Typography**: `Bricolage Grotesque` (600/700 display, `-0.035em` H1), `Plus Jakarta Sans` (UI/body), `Newsreader` (strictly interviewer prompt quotes & transcript excerpts), `JetBrains Mono` (`tabular-nums`).
+- **5-Band Asymmetric `/` Rhythm**: Product-first `5/7` Hero -> Full-bleed 4-col `divide-x` Architecture Rail -> `5/7` Gap-to-Probe Split Spec -> `7/5` Cited Transcript & Retake Delta Matrix -> Clean 3-col Calibration Spec Table & Launch Strip.
