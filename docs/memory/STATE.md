@@ -1,16 +1,16 @@
 # Project State & Milestone Tracker (`STATE.md`)
 
 ## Current Phase
-- **Active Phase**: Phase 4 Complete — Website-First Milestone Verified, Polished & Rated (9.15 / 10)
-- **Website Build Status**: Complete working editorial studio (`/`, `/workbench`, `/session`, `/debrief`, `/charter`) ready for Phase 2 backend/LLM/STT integration
-- **Overall Verification Status**: `tsc --noEmit` (0 errors), `eslint .` (0 errors, 0 warnings), `vitest run` (12/12 pass), `vite build` (pass, 868ms), Live Browser Desktop (`1470x900`) & Mobile (`390x844`) verified (0 console errors, 0 network errors, 0px overflow)
+- **Active Phase**: Phase 4 Complete & Deployed to Vercel Production (`https://mocklingo.vercel.app`)
+- **Website Build Status**: Complete working editorial studio (`/`, `/workbench`, `/session`, `/debrief`, `/charter`) deployed on Vercel (`prj_ycOHLfIga5zrpUqiVGD3ktzv8oTw`) and ready for Phase 2 backend/LLM/STT integration
+- **Overall Verification Status**: `tsc --noEmit` (0 errors), `eslint .` (0 errors, 0 warnings), `vitest run` (12/12 pass), `vite build` (pass, 868ms), Live Browser Desktop (`1470x900`) & Mobile (`390x844`) verified (0 console/network errors, 0px overflow), Vercel production `/` and `/workbench` deep-link verified (`200 OK`)
 
 ## Completed Milestones
 - [x] **Phase 0**: Inspected Git repository (`main`, `origin` `https://github.com/anvidev01/mockinterview.git`), created `GEMINI.md` and `docs/memory/` (`7ac4c16`)
 - [x] **Phase 1**: Executed parallel live web research via `run_workflow` (`Researcher A`, `Researcher B`, `Researcher C`) and logged `DEC-002`–`DEC-006` (`d9f8ede`)
 - [x] **Phase 2**: Built complete Mocklingo Editorial Interview Rehearsal & Gap Studio website via parallel Swarm workers (`ea53caf`)
 - [x] **Phase 3**: Verified build, lint, unit tests, and live desktop/mobile browser flows via `browser` subagent
-- [x] **Phase 4**: Executed targeted polish loop (favicon, route scroll-to-top, resume header filtering, theme phrasing, Growth PM rewrite calibration, human-readable debrief tags/axes, unique answered-question count, desktop/mobile layout alignment, zero ESLint warnings) and passed adversarial rating at **9.15 / 10**
+- [x] **Phase 4**: Executed targeted polish loop, passed adversarial rating at **9.15 / 10** (`f2c8363`), and configured SPA routing + deployed live to Vercel (`36d22ff`)
 
 ## Verification Log
 - `7ac4c16`: Phase 0 governance & decision tracking files committed cleanly on `main`.
@@ -36,6 +36,14 @@
 - `7ac4c16` — `chore(gov): initialize GEMINI.md and docs/memory decision tracking`
 - `d9f8ede` — `docs(research): record Phase 1 web research, anti-AI-slop rules, and architecture decisions`
 - `ea53caf` — `feat(web): build complete Mocklingo editorial interview rehearsal studio`
+- `f2c8363` — `style(polish): resolve browser verification findings and pass 9.15/10 audit`
+- `673b70e` — `chore(gov): ignore TypeScript tsbuildinfo artifact`
+- `36d22ff` — `chore(deploy): add vercel.json SPA rewrite for client routing`
+
+## Deployment
+- **Vercel Project**: `mocklingo` (`prj_ycOHLfIga5zrpUqiVGD3ktzv8oTw`, team `team_bBHaw5WketvnuFN0mHdoOhfT`)
+- **Production URL**: https://mocklingo.vercel.app
+- **Verified Deployment**: `dpl_gbyfmtnpuFNUMR4zKxGZPm8UuwAK` (`READY`, `200 OK` on `/` and `/workbench`)
 
 ## Open Items & Next Steps (Phase 2+ Full Application Build)
 1. Connect `HttpSessionRepository` + SSE streaming clients (`VITE_USE_MOCK_ENGINE=false`) to Python/Node LLM + STT backend via `StudioEngineProvider` & `interviewDto.adapter.ts`.
