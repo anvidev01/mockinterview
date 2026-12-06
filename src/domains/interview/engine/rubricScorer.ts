@@ -104,17 +104,33 @@ function buildStrongerRewrite(params: {
 }): string {
   const { answerText, resumeAnchorSnippet, missedMetrics, roleTitle, expectedMetricsHint } = params;
   const sentences = splitSentences(answerText);
-  const firstSentence = sentences[0] ?? `In my previous ${roleTitle} work, we hit a core scaling bottleneck.`;
+  const rawFirst = sentences[0] ?? '';
+  const hasWeakFillerOpener =
+    !rawFirst ||
+    rawFirst.split(/\s+/).length < 6 ||
+    /\b(basically|kind of|sort of|stuff|things|i guess|our team talked)\b/i.test(rawFirst);
+
+  const contextSentence = hasWeakFillerOpener
+    ? `Context: In my ${roleTitle} work, I identified a core bottleneck holding back key role metrics and took direct ownership of the fix.`
+    : `Context: ${rawFirst.replace(/^(we|our team)\s+/i, 'When I stepped into this problem, ')}`;
+
   const anchorClause = resumeAnchorSnippet.replace(/^\s*[-*•]+\s*/, '').trim();
+  const isProductOrAnalytics = /\b(product|growth|pm|analyst|analytics|marketing|design)\b/i.test(
+    roleTitle
+  );
+  const tradeoffClause = isProductOrAnalytics
+    ? 'I weighed competing roadmap and customer-segment trade-offs rather than shipping an unmeasured compromise'
+    : 'I accepted a deliberate architecture and scope trade-off to safeguard system reliability';
+
   const metricCue =
     missedMetrics.length > 0
       ? `measurable gains (${missedMetrics.slice(0, 2).join(', ')})`
       : `verified before-and-after metrics (${expectedMetricsHint.toLowerCase()})`;
 
   return [
-    `Context: ${firstSentence.replace(/^(we|our team)\s+/i, 'When I faced this challenge, ')}`,
-    `Personal Action & Anchor: Drawing directly on my work—"${anchorClause}"—I personally isolated the root cause and implemented the targeted fix rather than applying a surface-level patch.`,
-    `Trade-off & Result: I accepted a deliberate implementation trade-off to protect reliability under peak load, delivering ${metricCue} that directly maps to the ${roleTitle} bar.`,
+    contextSentence,
+    `Personal Action & Anchor: Drawing directly on my work—"${anchorClause}"—I isolated the root cause myself and drove the targeted intervention.`,
+    `Trade-off & Result: ${tradeoffClause}, delivering ${metricCue} that directly support the ${roleTitle} bar.`,
   ].join(' ');
 }
 

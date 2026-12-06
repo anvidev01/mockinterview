@@ -77,7 +77,7 @@ export function createLocalAdaptiveInterviewer(): IAdaptiveInterviewerService {
           id: followUpId,
           focusedGap,
           triggerReason: `Used collective "we" (${weMatches.length} times) with zero personal "I" ownership markers`,
-          probeQuestion: `You described what the team did—what specific technical or product decision did *you* personally own on ${focusedGap}, and where did you have to overrule or convince someone else?`,
+          probeQuestion: `You described what the team did—what specific technical or product decision did you personally own on ${focusedGap}, and where did you have to overrule or convince someone else?`,
         };
       }
 

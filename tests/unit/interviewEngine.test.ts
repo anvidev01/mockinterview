@@ -114,6 +114,24 @@ describe('createLocalGapAnalyzer', () => {
     expect(matrix.missingCount).toBe(1);
     expect(matrix.matchCoveragePercent).toBeLessThan(20);
   });
+
+  it('skips role-tenure header lines when extracting resume anchors and preserves readable theme labels', async () => {
+    const preset = ROLE_PRESETS[0]!;
+    const matrix = await gapAnalyzer.analyzeProfile({
+      presetId: preset.id,
+      roleTitle: preset.title,
+      seniority: preset.seniority,
+      roundType: preset.roundType,
+      resumeText: preset.resumeText,
+      jobDescriptionText: preset.jobDescriptionText,
+    });
+
+    const underLeveragedThemes = matrix.items
+      .filter((item) => item.category === 'under-leveraged-resume')
+      .map((item) => item.resumeEvidence ?? '');
+    expect(underLeveragedThemes.some((line) => line.includes('2022–Present'))).toBe(false);
+    expect(matrix.roadmap[1]?.prompt).not.toContain('Software Ledger API Platform');
+  });
 });
 
 describe('createLocalAdaptiveInterviewer', () => {
@@ -149,6 +167,7 @@ describe('createLocalAdaptiveInterviewer', () => {
       gapMatrix,
     });
     expect(weOnlyProbe.triggerReason.toLowerCase()).toContain('collective "we"');
+    expect(weOnlyProbe.probeQuestion).not.toContain('*you*');
 
     const noMetricProbe = await interviewer.generateFollowUp({
       question,

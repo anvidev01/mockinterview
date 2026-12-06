@@ -59,11 +59,11 @@ export function WorkbenchPage() {
         {/* Editorial Page Header */}
         <header className="grid grid-cols-1 gap-6 border-b border-hairline pb-8 lg:grid-cols-12 lg:items-end">
           <div className="lg:col-span-8 space-y-3">
-            <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <span className="font-mono text-[11px] uppercase tracking-wider text-terracotta">
                 Resume + Target JD Workbench
               </span>
-              <span className="text-hairline-strong">·</span>
+              <span className="hidden sm:inline text-hairline-strong">·</span>
               <span className="font-mono text-[11px] text-muted">
                 Local browser storage · Zero-login calibration
               </span>
@@ -88,8 +88,8 @@ export function WorkbenchPage() {
                     Saved Session Found
                   </span>
                   <span className="font-mono text-[11px] tabular-nums text-ink">
-                    {activeSession.attempts.length} / {activeSession.gapMatrix.roadmap.length}{' '}
-                    answered
+                    {new Set(activeSession.attempts.map((a) => a.questionId)).size} /{' '}
+                    {activeSession.gapMatrix.roadmap.length} answered
                   </span>
                 </div>
                 <p className="text-xs font-medium text-ink truncate">

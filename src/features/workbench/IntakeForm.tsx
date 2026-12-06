@@ -222,12 +222,12 @@ export function IntakeForm({
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
         {/* Resume Intake */}
         <div className="space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 min-h-8">
             <label
               htmlFor="workbench-resume-input"
               className="font-mono text-[11px] uppercase tracking-wider text-muted"
             >
-              02 · Candidate Resume (.txt / .md / paste)
+              02 · Candidate Resume
             </label>
             <div className="flex items-center gap-2">
               <span className="font-mono text-[11px] tabular-nums text-muted">
@@ -264,7 +264,7 @@ export function IntakeForm({
 
         {/* Target JD Intake */}
         <div className="space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 min-h-8">
             <label
               htmlFor="workbench-jd-input"
               className="font-mono text-[11px] uppercase tracking-wider text-muted"

@@ -6,9 +6,18 @@ import {
 } from '@/domains/interview/hooks/useMicroRetake';
 import type {
   AnswerAttempt,
+  CitationTagKind,
   InterviewQuestion,
   RetakeDelta,
 } from '@/domains/interview/types/interview.types';
+
+const CITATION_TAG_LABELS: Record<CitationTagKind, string> = {
+  'strong-ownership': 'Strong Ownership',
+  'missing-result-metric': 'Missing Result Metric',
+  'unverified-claim': 'Unverified Claim',
+  'forgot-resume-metric': 'Forgot Resume Metric',
+  ramble: 'Ramble / Low Signal',
+};
 import { Button } from '@/shared/ui/Button';
 import { HairlinePanel } from '@/shared/ui/HairlinePanel';
 import { ScoreBadge } from '@/shared/ui/ScoreBadge';
@@ -95,7 +104,10 @@ export function MicroRetakePanel({
               90-Second Micro-Retake Loop
             </span>
             <span className="font-mono text-[10px] uppercase tracking-wider border border-hairline-strong bg-paper px-2 py-0.5 rounded-sm text-muted">
-              Target axis: {attempt1.rubric.recommendedRetakeAxis}
+              Target axis:{' '}
+              {attempt1.rubric.axes.find(
+                (axis) => axis.axisId === attempt1.rubric.recommendedRetakeAxis
+              )?.label ?? attempt1.rubric.recommendedRetakeAxis}
             </span>
           </div>
           <h2 className="font-display text-2xl text-ink">
@@ -261,7 +273,7 @@ export function MicroRetakePanel({
                         key={tag}
                         className="inline-flex items-center rounded-sm border border-forest/35 bg-forest/10 px-2 py-0.5 font-mono text-[11px] text-forest"
                       >
-                        ✓ {tag}
+                        ✓ {CITATION_TAG_LABELS[tag] ?? tag}
                       </span>
                     ))}
                   </div>

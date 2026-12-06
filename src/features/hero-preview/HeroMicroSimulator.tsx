@@ -402,14 +402,14 @@ export function HeroMicroSimulator() {
             <Button
               variant="primary"
               size="sm"
-              className="flex-1"
+              className="flex-1 whitespace-nowrap"
               onClick={() => void handleStartFullRound()}
               disabled={isStartingSession}
             >
               <span>
-                {isStartingSession ? 'Starting session…' : 'Practice full 3-question round'}
+                {isStartingSession ? 'Starting session…' : 'Start 3-question round'}
               </span>
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
             </Button>
           </div>
         </div>

@@ -1,3 +1,4 @@
+/* eslint-disable react-refresh/only-export-components */
 import { createContext, useContext, useMemo, type ReactNode } from 'react';
 import type { StudioEngineServices } from '@/domains/interview/contracts/interview-service.contract';
 import { createLocalAdaptiveInterviewer } from '@/domains/interview/engine/adaptiveFollowUp';

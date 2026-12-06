@@ -75,12 +75,12 @@ export function RehearsalStage({
             type="button"
             onClick={() => setRationaleOpen((prev) => !prev)}
             aria-expanded={rationaleOpen}
-            className="inline-flex items-center gap-2 font-mono text-xs text-muted hover:text-ink transition-colors cursor-pointer"
+            className="inline-flex items-start sm:items-center gap-2 text-left font-mono text-xs text-muted hover:text-ink transition-colors cursor-pointer"
           >
             {rationaleOpen ? (
-              <ChevronUp className="h-3.5 w-3.5 text-terracotta" />
+              <ChevronUp className="h-3.5 w-3.5 mt-0.5 sm:mt-0 shrink-0 text-terracotta" />
             ) : (
-              <ChevronDown className="h-3.5 w-3.5 text-terracotta" />
+              <ChevronDown className="h-3.5 w-3.5 mt-0.5 sm:mt-0 shrink-0 text-terracotta" />
             )}
             <span>Why this question was selected &amp; resume anchor</span>
           </button>

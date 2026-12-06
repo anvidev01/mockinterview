@@ -164,7 +164,9 @@ export function CitedTranscriptViewer({
                     active
                   />
                   <span className="font-mono text-[10px] uppercase tracking-wider text-muted">
-                    Axis: {activeAnnotation.axisId}
+                    Axis:{' '}
+                    {rubric.axes.find((a) => a.axisId === activeAnnotation.axisId)?.label ??
+                      activeAnnotation.axisId}
                   </span>
                 </div>
               </div>

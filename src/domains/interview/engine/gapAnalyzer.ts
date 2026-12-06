@@ -136,12 +136,19 @@ function isHeaderOnlyLine(line: string): boolean {
   if (/^[a-z\s/&]+:\s*$/i.test(line)) {
     return true;
   }
+  // Skip role/tenure header lines like "Senior Software Engineer — Ledger & API Platform (2022–Present)"
+  if (
+    /\((?:19|20)\d{2}\s*[–-]\s*(?:present|current|(?:19|20)\d{2})\)/i.test(line) &&
+    extractMetricsFromText(line).length === 0
+  ) {
+    return true;
+  }
   if (
     line.length < 70 &&
     !line.includes('.') &&
     !line.includes(',') &&
     !/\d/.test(line) &&
-    (line.includes('—') || line.includes('–') || /\(\d{4}/.test(line))
+    (line.includes('—') || line.includes('–'))
   ) {
     return true;
   }
@@ -168,6 +175,21 @@ function extractSubstantiveLines(text: string): string[] {
   return trimmed ? [trimmed] : [];
 }
 
+const TITLE_LOWERCASE_CONNECTORS = new Set(['and', 'or', 'with', 'to', 'for', 'of', 'in', 'on', 'via']);
+const TRAILING_PREPOSITIONS = new Set([
+  ...TITLE_LOWERCASE_CONNECTORS,
+  'across',
+  'into',
+  'through',
+  'between',
+  'under',
+  'around',
+  'against',
+  'from',
+  'by',
+]);
+const PRESERVE_LOWERCASE_TERMS = new Set(['dbt', 'iOS', 'macOS', 'gRPC', 'p99', 'p95', 'e2e']);
+
 function buildThemeLabel(line: string, fallbackIndex: number): string {
   const cleaned = line
     .replace(/^[a-z]+\s*:\s*/i, '')
@@ -175,22 +197,54 @@ function buildThemeLabel(line: string, fallbackIndex: number): string {
     .trim();
 
   const words = cleaned.split(/\s+/).filter(Boolean);
-  const meaningful = words.filter((word) => {
-    const lower = word.toLowerCase();
-    return (
-      !STOPWORDS.has(lower) &&
-      (word.length >= 3 || SHORT_DOMAIN_TOKENS.has(lower)) &&
-      !/^\d+%?$/.test(word)
-    );
-  });
+  // Drop leading filler adverbs/articles while keeping natural mid-phrase connectors.
+  const trimmedWords = [...words];
+  while (
+    trimmedWords.length > 2 &&
+    TITLE_LOWERCASE_CONNECTORS.has(trimmedWords[0]?.toLowerCase() ?? '')
+  ) {
+    trimmedWords.shift();
+  }
 
-  const picked = (meaningful.length > 0 ? meaningful : words).slice(0, 4);
-  if (picked.length === 0) {
+  const picked: string[] = [];
+  for (const word of trimmedWords) {
+    const lower = word.toLowerCase();
+    if (lower === 'closely' || lower === 'directly' || lower === 'effectively') {
+      continue;
+    }
+    if (/^\d+%?$/.test(word)) {
+      continue;
+    }
+    if (picked.length === 0 && TITLE_LOWERCASE_CONNECTORS.has(lower)) {
+      continue;
+    }
+    picked.push(word);
+    if (picked.length >= 5) {
+      break;
+    }
+  }
+
+  while (
+    picked.length > 1 &&
+    TRAILING_PREPOSITIONS.has(picked[picked.length - 1]?.toLowerCase() ?? '')
+  ) {
+    picked.pop();
+  }
+
+  const finalWords = picked.length > 0 ? picked : words.slice(0, 4);
+  if (finalWords.length === 0) {
     return `Requirement ${fallbackIndex + 1}`;
   }
 
-  return picked
-    .map((word) => {
+  return finalWords
+    .map((word, index) => {
+      const lower = word.toLowerCase();
+      if (index > 0 && TITLE_LOWERCASE_CONNECTORS.has(lower)) {
+        return lower;
+      }
+      if (PRESERVE_LOWERCASE_TERMS.has(word) || PRESERVE_LOWERCASE_TERMS.has(lower)) {
+        return word;
+      }
       if (word === word.toUpperCase() && word.length >= 2) {
         return word;
       }
