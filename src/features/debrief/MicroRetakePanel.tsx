@@ -108,6 +108,11 @@ export function MicroRetakePanel({
                 (axis) => axis.axisId === attempt1.rubric.recommendedRetakeAxis
               )?.label ?? attempt1.rubric.recommendedRetakeAxis}
             </span>
+            {delta && delta.overallDelta > 0 ? (
+              <span className="font-mono text-[10px] uppercase tracking-wider border border-forest/30 bg-forest-soft px-2 py-0.5 rounded-[2px] text-forest tabular-nums">
+                +{delta.overallDelta} Readiness Pts
+              </span>
+            ) : null}
           </div>
           <h2 className="font-display text-2xl font-semibold tracking-tight text-ink">
             Re-drill the flagged gap without redoing the entire interview.
@@ -115,12 +120,12 @@ export function MicroRetakePanel({
         </div>
 
         {!isDrilling ? (
-          <Button variant="primary" size="md" onClick={handleStartDrill}>
+          <Button variant="primary" size="md" className="no-print" onClick={handleStartDrill}>
             <RotateCcw className="h-4 w-4" />
             {delta ? 'Re-drill weak spot again (90s)' : 'Re-drill weak spot (90s)'}
           </Button>
         ) : (
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 no-print">
             <TabularTimer
               seconds={elapsedSeconds}
               countdownFrom={RETAKE_LIMIT_SECONDS}

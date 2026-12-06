@@ -1,16 +1,20 @@
 # Project State & Milestone Tracker (`STATE.md`)
 
 ## Current Phase
-- **Active Phase**: Full-Platform Phase 1 Complete & Shared Kernel Ready -> Launching Phase 2 Builders (`@core-builder`, `@interview-builder`, `@analytics-builder`)
-- **Website Build Status**: Milestone 2.0 shared kernel (`interview.types.ts`, `STORAGE_KEYS`, `localSessionRepository.ts`, route shell `/tracker`, `/privacy`, `/roadmap`, `/placement`) committed; ready for parallel domain/feature implementation
-- **Overall Verification Status**: `tsc --noEmit` (0 errors), `vitest run` (15/15 pass) on shared kernel
+- **Active Phase**: Platform Phase 2 Complete -> Transitioning to Phase 3 Browser Verification & `/goal` Polish
+- **Website Build Status**: Complete platform integrated across 9 routes (`/`, `/workbench`, `/session`, `/debrief`, `/roadmap`, `/tracker`, `/placement`, `/privacy`, `/charter`)
+- **Overall Verification Status**: `tsc --noEmit` (0 errors), `eslint .` (0 errors, 0 warnings), `vitest run` (42/42 pass across 4 test suites), `vite build` (pass, 991ms), 0 banned anti-slop patterns
 
 ## Completed Milestones
 - [x] **Phase 0**: Inspected Git repository (`main`, `origin` `https://github.com/anvidev01/mockinterview.git`), created `GEMINI.md` and `docs/memory/` (`7ac4c16`, synced in `fbceaed`)
 - [x] **Phase 1**: Executed parallel live web research via `run_workflow` + Swarm (`@auditor`, `@market-researcher`, `@design-architect`) and logged `DEC-002`–`DEC-009` (`d9f8ede`, `fbceaed`)
 - [x] **Phase 2 (Rebuild)**: Stripped all audited AI-slop giveaways and rebuilt website in isolated `share` workspaces (`f35e7d1`)
 - [x] **Phase 3 & 4 (Rebuild Verification)**: Passed live `/browser` verification and `@verifier` adversarial rating (`9.25 / 10` average, `3a2ac5f`)
-- [x] **Platform Phase 1 (Architecture & Kernel)**: Completed `@researcher` & `@architect` Indian placement/bilingual/low-bandwidth/sandbox/placement spec (`DEC-010`–`DEC-012`) and landed Milestone 2.0 shared contracts + routes
+- [x] **Platform Phase 1 (Architecture & Kernel)**: Completed `@researcher` & `@architect` Indian placement/bilingual/low-bandwidth/sandbox/placement spec (`DEC-010`–`DEC-012`) and landed Milestone 2.0 shared contracts + routes (`ce6b150`)
+- [x] **Platform Phase 2 (Core Platform Build)**: Integrated 3 isolated Swarm builders (`@core-builder`, `@interview-builder`, `@analytics-builder`):
+  - `src/domains/resume/` + `/workbench`, `/tracker`, `/privacy`: Indian campus/product presets, CGPA/branch/backlog parser, claim credibility checker, bullet improver, job application pipeline CRUD, and privacy/storage vault.
+  - `src/domains/studio/` + `/session`: 12 interview formats, 4 personalities, adaptive difficulty ramp, 8 Indian/bilingual locales, editorial SVG avatar/voice/audio-only/text/low-bandwidth Data-Saver mode, timestamped captions, presentation/camera telemetry, isolated Blob Worker JS coding sandbox, and interactive SVG System-Design whiteboard.
+  - `src/domains/analytics/` + `/debrief`, `/roadmap`, `/placement`: 6-axis extended evidence report, Markdown/JSON/print PDF export, recurring knowledge-gap roadmap & gamified readiness milestones, and branch/tier college placement cell dashboard with RFC-4180 formula-safe CSV export.
 
 ## Verification Log
 - `7ac4c16`: Phase 0 governance & decision tracking files committed cleanly on `main`.
@@ -40,8 +44,13 @@
 - `673b70e` — `chore(gov): ignore TypeScript tsbuildinfo artifact`
 - `36d22ff` — `chore(deploy): add vercel.json SPA rewrite for client routing`
 - `636e80e` — `docs(state): record Vercel production deployment on main`
-- `fbceaed` — `docs(audit): record anti-slop forensic audit, startup research, and DEC-007..009`
-- `f35e7d1` — `feat(web): strip AI-slop patterns and rebuild studio with startup hooks`
+- `ce6b150` — `feat(arch): add platform Phase 1 architecture, Indian placement contracts, and route shell`
+
+### Platform Phase 2 Verification
+- `npm run typecheck` (`tsc --noEmit`): passed (0 errors).
+- `npm run lint` (`eslint .`): passed (0 errors, 0 warnings).
+- `npm run test` (`vitest run`): passed (42/42 tests across `analyticsDomain`, `resumeDomain`, `studioDomain`, `interviewEngine`).
+- `npm run build` (`tsc -b && vite build`): passed (`dist/assets/index-leyZUrix.css` 44.96 kB, `index-BhV50p1Q.js` 711.27 kB, 991ms).
 
 ### Rebuild Phase 2–4 Verification (`f35e7d1`)
 - `npm run typecheck` (`tsc --noEmit`): passed (0 errors).

@@ -1,5 +1,9 @@
 import { useMemo, useState } from 'react';
 import { Check, Copy } from 'lucide-react';
+import type {
+  TelemetrySummary,
+  TimestampedSegmentView,
+} from '@/domains/analytics/engine/extendedReportScorer';
 import { splitSentences } from '@/domains/interview/engine/gapAnalyzer';
 import type {
   AdaptiveFollowUp,
@@ -17,6 +21,8 @@ interface CitedTranscriptViewerProps {
   rubric: RubricBreakdown;
   selectedAxisId: RubricAxisId | null;
   onSelectAxis?: (axisId: RubricAxisId | null) => void;
+  timestampedSegments?: TimestampedSegmentView[];
+  telemetrySummary?: TelemetrySummary;
 }
 
 export function CitedTranscriptViewer({
@@ -26,11 +32,17 @@ export function CitedTranscriptViewer({
   rubric,
   selectedAxisId,
   onSelectAxis,
+  timestampedSegments,
+  telemetrySummary,
 }: CitedTranscriptViewerProps) {
   const [selectedAnnotationId, setSelectedAnnotationId] = useState<string | null>(null);
   const [copiedRewrite, setCopiedRewrite] = useState(false);
 
   const sentences = useMemo(() => splitSentences(answerText), [answerText]);
+  const candidateSegments = useMemo(
+    () => (timestampedSegments ?? []).filter((seg) => seg.speaker === 'candidate'),
+    [timestampedSegments]
+  );
 
   const annotationsBySentence = useMemo(() => {
     const map = new Map<number, CitedAnnotation[]>();
@@ -101,12 +113,54 @@ export function CitedTranscriptViewer({
           </span>
         </div>
 
+        {telemetrySummary ? (
+          <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 divide-x divide-hairline bg-paper">
+            <div className="px-4 py-2.5">
+              <div className="font-mono text-[10px] uppercase tracking-wider text-subtle">
+                {telemetrySummary.hasHardwareTelemetry ? 'Speaking Pace' : 'Est. Text Pace'}
+              </div>
+              <div className="font-mono text-xs font-semibold text-ink tabular-nums mt-0.5">
+                {telemetrySummary.wpm} WPM
+              </div>
+            </div>
+            <div className="px-4 py-2.5">
+              <div className="font-mono text-[10px] uppercase tracking-wider text-subtle">
+                Filler Markers
+              </div>
+              <div className="font-mono text-xs font-semibold text-ink tabular-nums mt-0.5">
+                {telemetrySummary.fillerCount}
+              </div>
+            </div>
+            <div className="px-4 py-2.5">
+              <div className="font-mono text-[10px] uppercase tracking-wider text-subtle">
+                Duration
+              </div>
+              <div className="font-mono text-xs font-semibold text-ink tabular-nums mt-0.5">
+                {telemetrySummary.durationSeconds}s
+              </div>
+            </div>
+            <div className="px-4 py-2.5">
+              <div className="font-mono text-[10px] uppercase tracking-wider text-subtle">
+                Camera / Framing
+              </div>
+              <div className="font-mono text-xs font-semibold text-ink mt-0.5">
+                {telemetrySummary.hasHardwareTelemetry
+                  ? telemetrySummary.cameraEnabled
+                    ? `${telemetrySummary.lightingStatus} / ${telemetrySummary.framingStatus}`
+                    : 'Mic only'
+                  : 'Not recorded'}
+              </div>
+            </div>
+          </div>
+        ) : null}
+
         {sentences.length === 0 ? (
           <p className="font-editorial italic text-muted p-5">No transcript sentences recorded.</p>
         ) : (
           <div className="divide-y divide-hairline">
             {sentences.map((sentence, idx) => {
               const sentenceAnnotations = annotationsBySentence.get(idx) ?? [];
+              const matchingSegment = candidateSegments[idx];
               const matchesSelectedAxis =
                 selectedAxisId !== null &&
                 sentenceAnnotations.some((ann) => ann.axisId === selectedAxisId);
@@ -124,7 +178,14 @@ export function CitedTranscriptViewer({
                       : 'border-l-transparent'
                   )}
                 >
-                  <p className="font-editorial text-[17px] leading-[1.68] text-ink">{sentence}</p>
+                  <div className="flex items-baseline gap-2.5">
+                    {matchingSegment ? (
+                      <span className="font-mono text-[11px] text-subtle tabular-nums shrink-0">
+                        {matchingSegment.timestampLabel}
+                      </span>
+                    ) : null}
+                    <p className="font-editorial text-[17px] leading-[1.68] text-ink">{sentence}</p>
+                  </div>
                   {sentenceAnnotations.length > 0 ? (
                     <div className="mt-2 flex flex-wrap items-center gap-1.5">
                       {sentenceAnnotations.map((ann) => {

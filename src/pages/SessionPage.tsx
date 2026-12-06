@@ -1,16 +1,26 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowRight, RotateCcw } from 'lucide-react';
 import { useInterviewSession } from '@/domains/interview/hooks/useInterviewSession';
 import { useStudioWorkspace } from '@/domains/interview/hooks/useStudioWorkspace';
-import { ROLE_PRESETS } from '@/domains/interview/repositories/presets';
 import type { CandidateProfile } from '@/domains/interview/types/interview.types';
+import { ROLE_PRESETS } from '@/domains/interview/repositories/presets';
+import { useLiveCaptions } from '@/domains/studio/hooks/useLiveCaptions';
+import { usePresentationTelemetry } from '@/domains/studio/hooks/usePresentationTelemetry';
+import { useStudioSession } from '@/domains/studio/hooks/useStudioSession';
 import { AdaptiveFollowUpCard } from '@/features/session/AdaptiveFollowUpCard';
+import { CodingSandboxPanel } from '@/features/session/CodingSandboxPanel';
+import { InterviewerStage, type InterviewerState } from '@/features/session/InterviewerStage';
 import { RehearsalStage } from '@/features/session/RehearsalStage';
 import { ResponseComposer } from '@/features/session/ResponseComposer';
+import { SessionSetupBar } from '@/features/session/SessionSetupBar';
+import { SystemDesignWhiteboard } from '@/features/session/SystemDesignWhiteboard';
+import { TelemetryStrip } from '@/features/session/TelemetryStrip';
 import { PageShell } from '@/shared/layout/PageShell';
 import { Button } from '@/shared/ui/Button';
 import { cn } from '@/shared/ui/cn';
+
+type WorkspaceTab = 'response' | 'coding' | 'whiteboard';
 
 function buildBackendPresetProfile(): CandidateProfile {
   const preset = ROLE_PRESETS[0]!;
@@ -43,6 +53,65 @@ export function SessionPage() {
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [skippedAttemptId, setSkippedAttemptId] = useState<string | null>(null);
   const [isStartingPreset, setIsStartingPreset] = useState(false);
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>('response');
+  const [isMicListening, setIsMicListening] = useState(false);
+
+  const sessionClockStartRef = useRef<number>(Date.now());
+  const recordedPromptQuestionIdRef = useRef<string | null>(null);
+
+  const {
+    studioConfig,
+    effectiveDeliveryMode,
+    bandwidthState,
+    manualDataSaver,
+    setManualDataSaver,
+    updateStudioConfig,
+    formatConfig,
+    personalityConfig,
+    localeConfig,
+    difficultyConfig,
+    difficultyTransition,
+    localeCoaching,
+    frameQuestion,
+    frameFollowUpProbe,
+    pendingCodingArtifact,
+    setPendingCodingArtifact,
+    pendingWhiteboardArtifact,
+    setPendingWhiteboardArtifact,
+    enrichAttemptArtifacts,
+  } = useStudioSession(session);
+
+  const {
+    segments,
+    activeCaption,
+    speechSynthesisSupported,
+    isSpeakingPrompt,
+    speakPrompt,
+    stopSpeaking,
+    recordInterviewerSegment,
+    recordCandidateSegment,
+    setLiveCandidateCaption,
+    clearSegments,
+  } = useLiveCaptions();
+
+  const {
+    telemetry,
+    fillerBreakdown,
+    cameraSupported,
+    cameraActive,
+    cameraError,
+    toggleCamera,
+  } = usePresentationTelemetry({
+    text: draftAnswer,
+    durationSeconds: elapsedSeconds,
+    micActive: isMicListening,
+    isLowBandwidth: bandwidthState.isLowBandwidth,
+  });
+
+  const framedPrompt = useMemo(() => {
+    if (!currentQuestion) return '';
+    return frameQuestion(currentQuestion);
+  }, [currentQuestion, frameQuestion]);
 
   const isProbingOrScored =
     streamStatus === 'analyzing' ||
@@ -53,12 +122,53 @@ export function SessionPage() {
     currentAttempt !== null &&
     (Boolean(currentAttempt.followUpAnswerText) || skippedAttemptId === currentAttempt.id);
 
+  // Reset session-scoped caption clock when session id changes
+  useEffect(() => {
+    sessionClockStartRef.current = Date.now();
+    recordedPromptQuestionIdRef.current = null;
+    clearSegments();
+  }, [session?.id, clearSegments]);
+
   // Reset local draft & timer when moving between questions
   useEffect(() => {
     setDraftAnswer('');
     setElapsedSeconds(0);
     setSkippedAttemptId(null);
-  }, [currentQuestion?.id]);
+    setActiveTab('response');
+    setPendingCodingArtifact(null);
+    setPendingWhiteboardArtifact(null);
+    stopSpeaking();
+  }, [currentQuestion?.id, stopSpeaking, setPendingCodingArtifact, setPendingWhiteboardArtifact]);
+
+  // Record interviewer question into timestamped transcript when entering a question
+  useEffect(() => {
+    if (!session || session.status === 'completed' || !currentQuestion || !framedPrompt) {
+      return;
+    }
+    if (recordedPromptQuestionIdRef.current === currentQuestion.id) {
+      return;
+    }
+    recordedPromptQuestionIdRef.current = currentQuestion.id;
+    const offsetMs = Date.now() - sessionClockStartRef.current;
+    recordInterviewerSegment({
+      text: framedPrompt,
+      startOffsetMs: offsetMs,
+      locale: studioConfig.locale,
+    });
+  }, [
+    session,
+    currentQuestion,
+    framedPrompt,
+    studioConfig.locale,
+    recordInterviewerSegment,
+  ]);
+
+  // Stream live draft text into live captions when candidate speaks or types
+  useEffect(() => {
+    if (draftAnswer.trim() && !isSpeakingPrompt) {
+      setLiveCandidateCaption(draftAnswer.trim());
+    }
+  }, [draftAnswer, isSpeakingPrompt, setLiveCandidateCaption]);
 
   // Run question timer only while drafting the primary response
   useEffect(() => {
@@ -94,13 +204,52 @@ export function SessionPage() {
 
   const handleSubmitPrimary = async () => {
     if (!draftAnswer.trim()) return;
-    await submitPrimaryAnswer({
-      answerText: draftAnswer.trim(),
+    const trimmed = draftAnswer.trim();
+    const endOffsetMs = Date.now() - sessionClockStartRef.current;
+    const startOffsetMs = Math.max(0, endOffsetMs - elapsedSeconds * 1000);
+    const candidateSeg = recordCandidateSegment({
+      text: trimmed,
+      startOffsetMs,
+      endOffsetMs,
+      locale: studioConfig.locale,
+    });
+
+    const createdAttempt = await submitPrimaryAnswer({
+      answerText: trimmed,
       durationSeconds: elapsedSeconds,
     });
+
+    if (createdAttempt) {
+      const updatedSegments = [...segments, candidateSeg];
+      if (createdAttempt.followUp) {
+        const followUpOffset = Date.now() - sessionClockStartRef.current;
+        const followUpSeg = recordInterviewerSegment({
+          text: frameFollowUpProbe(createdAttempt.followUp.probeQuestion),
+          startOffsetMs: followUpOffset,
+          locale: studioConfig.locale,
+        });
+        updatedSegments.push(followUpSeg);
+      }
+      await enrichAttemptArtifacts({
+        attemptId: createdAttempt.id,
+        difficultyAtTurn: difficultyConfig.id,
+        transcriptSegments: updatedSegments,
+        telemetry,
+        codingArtifact: pendingCodingArtifact,
+        whiteboardArtifact: pendingWhiteboardArtifact,
+      });
+      await refreshSession();
+    }
   };
 
   const handleSubmitFollowUp = async (followUpAnswerText: string) => {
+    const endOffsetMs = Date.now() - sessionClockStartRef.current;
+    recordCandidateSegment({
+      text: followUpAnswerText,
+      startOffsetMs: Math.max(0, endOffsetMs - 15000),
+      endOffsetMs,
+      locale: studioConfig.locale,
+    });
     await submitFollowUpAnswer({ followUpAnswerText });
   };
 
@@ -240,9 +389,18 @@ export function SessionPage() {
     );
   }
 
+  const interviewerState: InterviewerState =
+    streamStatus === 'analyzing' || streamStatus === 'streaming'
+      ? 'thinking'
+      : isSpeakingPrompt
+        ? 'speaking'
+        : isMicListening
+          ? 'listening'
+          : 'idle';
+
   return (
     <PageShell>
-      <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8 space-y-6">
+      <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8 space-y-5">
         {/* Compact Question Stepper Strip */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2" aria-label="Session progress">
@@ -288,6 +446,31 @@ export function SessionPage() {
           </div>
         </div>
 
+        {/* Studio Calibration Bar (12 Formats, 4 Personalities, Difficulty Ramp, 8 Locales, Data-Saver) */}
+        <SessionSetupBar
+          studioConfig={studioConfig}
+          effectiveDeliveryMode={effectiveDeliveryMode}
+          bandwidthState={bandwidthState}
+          manualDataSaver={manualDataSaver}
+          difficultyTransition={difficultyTransition}
+          onToggleDataSaver={setManualDataSaver}
+          onUpdateConfig={(patch) => void updateStudioConfig(patch)}
+        />
+
+        {/* Editorial Interviewer Stage & Timestamped Live Captions */}
+        <InterviewerStage
+          personality={personalityConfig}
+          deliveryMode={effectiveDeliveryMode}
+          interviewerState={interviewerState}
+          activeCaption={activeCaption || framedPrompt}
+          segments={segments}
+          speechSynthesisSupported={speechSynthesisSupported}
+          isSpeakingPrompt={isSpeakingPrompt}
+          onSpeakPrompt={() => speakPrompt(framedPrompt, studioConfig.locale)}
+          onStopSpeaking={stopSpeaking}
+          dataSaverNotice={bandwidthState.statusNotice}
+        />
+
         {error ? (
           <div
             className="border border-crimson bg-crimson-soft rounded-[4px] px-4 py-3 text-sm text-crimson"
@@ -305,15 +488,115 @@ export function SessionPage() {
           elapsedSeconds={currentAttempt ? currentAttempt.durationSeconds : elapsedSeconds}
           liveAnswerText={currentAttempt ? currentAttempt.answerText : draftAnswer}
           liveFollowUpText={currentAttempt?.followUpAnswerText}
+          framedPrompt={framedPrompt}
+          formatLabel={formatConfig.label}
+          difficultyLabel={difficultyConfig.label}
+          difficultyReason={difficultyTransition.reason}
+          bilingualHint={localeCoaching.comprehensionHint}
+          coachingModeLabel={localeCoaching.modeLabel}
         >
           {!isProbingOrScored ? (
-            <ResponseComposer
-              value={draftAnswer}
-              onChange={setDraftAnswer}
-              onSubmit={() => void handleSubmitPrimary()}
-              isSubmitting={false}
-              expectedMetricsHint={currentQuestion.expectedMetricsHint}
-            />
+            <div className="space-y-4">
+              {/* Live Verbal + Optional Camera Telemetry Strip */}
+              <TelemetryStrip
+                telemetry={telemetry}
+                fillerBreakdown={fillerBreakdown}
+                cameraSupported={cameraSupported}
+                cameraActive={cameraActive}
+                cameraError={cameraError}
+                isLowBandwidth={bandwidthState.isLowBandwidth}
+                dataSaverNotice={bandwidthState.statusNotice}
+                onToggleCamera={() => void toggleCamera()}
+              />
+
+              {/* Response / Coding Sandbox / Design Whiteboard Workspace Tabs */}
+              <div
+                className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline pb-2"
+                role="tablist"
+                aria-label="Session workspace tools"
+              >
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={activeTab === 'response'}
+                    onClick={() => setActiveTab('response')}
+                    className={cn(
+                      'rounded-[4px] border px-3 py-1.5 font-mono text-xs transition-colors cursor-pointer',
+                      activeTab === 'response'
+                        ? 'border-terracotta bg-accent-soft text-terracotta font-semibold'
+                        : 'border-hairline-strong bg-surface-raised text-muted hover:text-ink'
+                    )}
+                  >
+                    Response
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={activeTab === 'coding'}
+                    onClick={() => setActiveTab('coding')}
+                    className={cn(
+                      'rounded-[4px] border px-3 py-1.5 font-mono text-xs transition-colors cursor-pointer',
+                      activeTab === 'coding'
+                        ? 'border-terracotta bg-accent-soft text-terracotta font-semibold'
+                        : 'border-hairline-strong bg-surface-raised text-muted hover:text-ink'
+                    )}
+                  >
+                    Coding Sandbox
+                    {pendingCodingArtifact ? ' (Attached)' : ''}
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected={activeTab === 'whiteboard'}
+                    onClick={() => setActiveTab('whiteboard')}
+                    className={cn(
+                      'rounded-[4px] border px-3 py-1.5 font-mono text-xs transition-colors cursor-pointer',
+                      activeTab === 'whiteboard'
+                        ? 'border-terracotta bg-accent-soft text-terracotta font-semibold'
+                        : 'border-hairline-strong bg-surface-raised text-muted hover:text-ink'
+                    )}
+                  >
+                    Design Whiteboard
+                    {pendingWhiteboardArtifact ? ' (Attached)' : ''}
+                  </button>
+                </div>
+
+                <span className="font-mono text-[10px] uppercase tracking-wider text-subtle">
+                  {localeCoaching.coachingNote}
+                </span>
+              </div>
+
+              {activeTab === 'response' ? (
+                <ResponseComposer
+                  value={draftAnswer}
+                  onChange={setDraftAnswer}
+                  onSubmit={() => void handleSubmitPrimary()}
+                  isSubmitting={false}
+                  expectedMetricsHint={currentQuestion.expectedMetricsHint}
+                  speechLang={localeConfig.speechRecognitionLang}
+                  alternateSpeechLang={localeConfig.alternateSpeechLang}
+                  onListeningChange={setIsMicListening}
+                  attachedCodingArtifact={pendingCodingArtifact}
+                  attachedWhiteboardArtifact={pendingWhiteboardArtifact}
+                />
+              ) : null}
+
+              {activeTab === 'coding' ? (
+                <CodingSandboxPanel
+                  attachedArtifact={pendingCodingArtifact}
+                  onAttachArtifact={setPendingCodingArtifact}
+                />
+              ) : null}
+
+              {activeTab === 'whiteboard' ? (
+                <SystemDesignWhiteboard
+                  attachedArtifact={pendingWhiteboardArtifact}
+                  onAttachArtifact={setPendingWhiteboardArtifact}
+                  isLowBandwidth={bandwidthState.isLowBandwidth}
+                />
+              ) : null}
+            </div>
           ) : (
             <div className="space-y-5">
               {currentAttempt ? (
@@ -338,6 +621,12 @@ export function SessionPage() {
                 scoredAttempt={isFollowUpResolved ? currentAttempt : null}
                 isLastQuestion={isLastQuestion}
                 nextQuestionNumber={session.currentQuestionIndex + 2}
+                personalityLabel={personalityConfig.label}
+                framedProbeQuestion={
+                  currentAttempt?.followUp
+                    ? frameFollowUpProbe(currentAttempt.followUp.probeQuestion)
+                    : undefined
+                }
                 onSubmitFollowUp={handleSubmitFollowUp}
                 onSkipFollowUp={handleSkipFollowUp}
                 onAdvanceNext={() => void handleAdvanceNext()}

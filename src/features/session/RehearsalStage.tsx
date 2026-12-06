@@ -16,6 +16,12 @@ interface RehearsalStageProps {
   elapsedSeconds: number;
   liveAnswerText: string;
   liveFollowUpText?: string;
+  framedPrompt?: string;
+  formatLabel?: string;
+  difficultyLabel?: string;
+  difficultyReason?: string;
+  bilingualHint?: string | null;
+  coachingModeLabel?: string;
   children: React.ReactNode;
 }
 
@@ -27,6 +33,12 @@ export function RehearsalStage({
   elapsedSeconds,
   liveAnswerText,
   liveFollowUpText,
+  framedPrompt,
+  formatLabel,
+  difficultyLabel,
+  difficultyReason,
+  bilingualHint,
+  coachingModeLabel,
   children,
 }: RehearsalStageProps) {
   const [rationaleOpen, setRationaleOpen] = useState(false);
@@ -51,9 +63,16 @@ export function RehearsalStage({
           <div className="flex flex-wrap items-center gap-2 text-xs text-muted">
             <span className="font-medium text-ink">{profile.roleTitle}</span>
             <span aria-hidden="true">·</span>
-            <span className="font-mono uppercase text-[11px] text-subtle">{profile.roundType}</span>
+            <span className="font-mono uppercase text-[11px] text-subtle">
+              {formatLabel ?? profile.roundType}
+            </span>
             <span aria-hidden="true">·</span>
-            <span className="font-mono uppercase text-[11px] text-subtle">{profile.seniority}</span>
+            <span
+              className="font-mono uppercase text-[11px] text-subtle"
+              title={difficultyReason}
+            >
+              {difficultyLabel ?? profile.seniority}
+            </span>
           </div>
         </div>
 
@@ -62,7 +81,7 @@ export function RehearsalStage({
             className="font-mono text-[10px] uppercase tracking-wider border border-hairline bg-surface-raised px-2 py-1 rounded-[2px] text-subtle"
             title="All gap parsing, adaptive probing, and scoring run locally in your browser."
           >
-            Local Simulation Mode
+            {coachingModeLabel ?? 'Local Simulation Mode'}
           </span>
           <TabularTimer seconds={elapsedSeconds} label="Elapsed" />
         </div>
@@ -75,8 +94,13 @@ export function RehearsalStage({
             Targeted Interview Prompt
           </div>
           <h1 className="font-editorial text-2xl sm:text-[1.75rem] leading-[1.35] text-ink">
-            {question.prompt}
+            {framedPrompt ?? question.prompt}
           </h1>
+          {bilingualHint ? (
+            <p className="border-l-2 border-l-forest bg-forest-soft/60 px-3 py-2 text-xs leading-relaxed text-ink">
+              {bilingualHint}
+            </p>
+          ) : null}
         </div>
 
         {/* Expandable Why This Question Was Selected + Resume Anchor */}

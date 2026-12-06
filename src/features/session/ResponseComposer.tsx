@@ -1,6 +1,10 @@
-import { useEffect, useRef, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { CornerDownLeft, Mic, MicOff } from 'lucide-react';
-import { useSpeechDictation } from '@/domains/interview/hooks/useSpeechDictation';
+import { useLocaleDictation } from '@/domains/studio/hooks/useLiveCaptions';
+import type {
+  CodingArtifact,
+  WhiteboardArtifact,
+} from '@/domains/interview/types/interview.types';
 import { Button } from '@/shared/ui/Button';
 import { cn } from '@/shared/ui/cn';
 
@@ -13,6 +17,11 @@ interface ResponseComposerProps {
   submitLabel?: string;
   placeholder?: string;
   expectedMetricsHint?: string;
+  speechLang?: string;
+  alternateSpeechLang?: string;
+  onListeningChange?: (listening: boolean) => void;
+  attachedCodingArtifact?: CodingArtifact | null;
+  attachedWhiteboardArtifact?: WhiteboardArtifact | null;
   id?: string;
 }
 
@@ -25,8 +34,17 @@ export function ResponseComposer({
   submitLabel = 'Submit answer for adaptive probe',
   placeholder = 'Structure your answer around what you personally owned, the trade-off you chose, and the measured outcome...',
   expectedMetricsHint,
+  speechLang = 'en-IN',
+  alternateSpeechLang,
+  onListeningChange,
+  attachedCodingArtifact,
+  attachedWhiteboardArtifact,
   id = 'session-answer-composer',
 }: ResponseComposerProps) {
+  const [preferAlternateLang, setPreferAlternateLang] = useState(false);
+  const resolvedLang =
+    preferAlternateLang && alternateSpeechLang ? alternateSpeechLang : speechLang;
+
   const {
     isSupported,
     isListening,
@@ -35,10 +53,14 @@ export function ResponseComposer({
     startListening,
     stopListening,
     resetTranscript,
-  } = useSpeechDictation();
+  } = useLocaleDictation(resolvedLang);
 
   const dictationBaseRef = useRef<string>('');
   const lastAppliedTranscriptRef = useRef<string>('');
+
+  useEffect(() => {
+    onListeningChange?.(isListening);
+  }, [isListening, onListeningChange]);
 
   useEffect(() => {
     if (!transcript || transcript === lastAppliedTranscriptRef.current) {
@@ -57,7 +79,7 @@ export function ResponseComposer({
     dictationBaseRef.current = value.trim();
     lastAppliedTranscriptRef.current = '';
     resetTranscript();
-    startListening();
+    startListening(resolvedLang);
   };
 
   const handleTriggerSubmit = () => {
@@ -89,6 +111,18 @@ export function ResponseComposer({
         </label>
 
         <div className="flex items-center gap-2">
+          {alternateSpeechLang ? (
+            <button
+              type="button"
+              onClick={() => setPreferAlternateLang((prev) => !prev)}
+              disabled={isListening}
+              className="rounded-[4px] border border-hairline bg-paper px-2 py-1 font-mono text-[10px] text-muted hover:text-ink disabled:opacity-50 cursor-pointer"
+              title="Switch dictation recognition language"
+            >
+              ASR: {resolvedLang}
+            </button>
+          ) : null}
+
           <button
             type="button"
             onClick={handleToggleDictation}
@@ -160,6 +194,23 @@ export function ResponseComposer({
               Evidence target:
             </span>
             {expectedMetricsHint}
+          </div>
+        ) : null}
+
+        {attachedCodingArtifact || attachedWhiteboardArtifact ? (
+          <div className="flex flex-wrap items-center gap-2 pt-1">
+            {attachedCodingArtifact ? (
+              <span className="inline-flex items-center gap-1.5 border border-forest/30 bg-forest-soft px-2.5 py-1 rounded-[2px] font-mono text-[11px] text-forest tabular-nums">
+                Code attached: {attachedCodingArtifact.problemTitle} (
+                {attachedCodingArtifact.passedTests}/{attachedCodingArtifact.totalTests} tests)
+              </span>
+            ) : null}
+            {attachedWhiteboardArtifact ? (
+              <span className="inline-flex items-center gap-1.5 border border-forest/30 bg-forest-soft px-2.5 py-1 rounded-[2px] font-mono text-[11px] text-forest tabular-nums">
+                Diagram attached: {attachedWhiteboardArtifact.nodes.length} nodes,{' '}
+                {attachedWhiteboardArtifact.edges.length} edges
+              </span>
+            ) : null}
           </div>
         ) : null}
       </div>

@@ -2,9 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { useStudioWorkspace } from '@/domains/interview/hooks/useStudioWorkspace';
+import type { CandidateProfile } from '@/domains/interview/types/interview.types';
+import { useResumeAudit } from '@/domains/resume/hooks/useResumeAudit';
+import { applicationTrackerRepository } from '@/domains/resume/repositories/applicationTrackerRepository';
+import { ClaimCredibilityPanel } from '@/features/workbench/ClaimCredibilityPanel';
 import { GapProbeMatrix } from '@/features/workbench/GapProbeMatrix';
 import { IntakeForm } from '@/features/workbench/IntakeForm';
 import { QuestionRoadmap } from '@/features/workbench/QuestionRoadmap';
+import { ResumeImproverPanel } from '@/features/workbench/ResumeImproverPanel';
 import { PageShell } from '@/shared/layout/PageShell';
 import { Button } from '@/shared/ui/Button';
 
@@ -27,7 +32,22 @@ export function WorkbenchPage() {
 
   const [highlightedGapId, setHighlightedGapId] = useState<string | null>(null);
   const [isStartingSession, setIsStartingSession] = useState(false);
+  const [linkedAppNotice, setLinkedAppNotice] = useState<string | null>(null);
   const appliedPresetParamRef = useRef<string | null>(null);
+  const appliedAppParamRef = useRef<string | null>(null);
+
+  const {
+    parsedResume,
+    compatibility,
+    credibility,
+    improvementPlan,
+    applyBulletSuggestion,
+    insertMissingKeyword,
+  } = useResumeAudit(profile, (patch) => {
+    const nextProfile: CandidateProfile = { ...profile, ...patch };
+    updateProfile(patch);
+    void runGapAnalysis(nextProfile);
+  });
 
   useEffect(() => {
     const presetParam = searchParams.get('preset');
@@ -39,6 +59,44 @@ export function WorkbenchPage() {
       setSearchParams({}, { replace: true });
     });
   }, [searchParams, selectPreset, setSearchParams]);
+
+  useEffect(() => {
+    const appParam = searchParams.get('appId');
+    if (!appParam || appliedAppParamRef.current === appParam) {
+      return;
+    }
+    appliedAppParamRef.current = appParam;
+    const trackedApp = applicationTrackerRepository.getById(appParam);
+    if (!trackedApp) {
+      setSearchParams({}, { replace: true });
+      return;
+    }
+
+    const nextProfile: CandidateProfile = {
+      ...profile,
+      presetId: null,
+      roleTitle: `${trackedApp.roleTitle} (${trackedApp.company})`,
+      targetCompany: trackedApp.company,
+      formatId: trackedApp.formatId,
+      roundType: trackedApp.roundType,
+      seniority: trackedApp.seniority,
+      jobDescriptionText: trackedApp.jobDescriptionText,
+    };
+
+    updateProfile(nextProfile);
+    setLinkedAppNotice(`Loaded target role from Tracker: ${trackedApp.company} (${trackedApp.roleTitle})`);
+    void runGapAnalysis(nextProfile).then(() => {
+      setSearchParams({}, { replace: true });
+    });
+  }, [profile, runGapAnalysis, searchParams, setSearchParams, updateProfile]);
+
+  const handleApplyPresetProfile = (patch: Partial<CandidateProfile>) => {
+    setHighlightedGapId(null);
+    setLinkedAppNotice(null);
+    const nextProfile: CandidateProfile = { ...profile, ...patch };
+    updateProfile(patch);
+    void runGapAnalysis(nextProfile);
+  };
 
   const handleStartSession = async () => {
     setIsStartingSession(true);
@@ -135,6 +193,21 @@ export function WorkbenchPage() {
           </div>
         ) : null}
 
+        {linkedAppNotice ? (
+          <div className="rounded-[4px] border border-forest/35 bg-forest-soft px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs text-ink">
+            <span className="font-medium text-forest">{linkedAppNotice}</span>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => void handleStartSession()}
+              disabled={isStartingSession || isAnalyzing}
+            >
+              <span>Start Mock Interview Now</span>
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Button>
+          </div>
+        ) : null}
+
         {/* Intake Form */}
         <IntakeForm
           profile={profile}
@@ -142,13 +215,30 @@ export function WorkbenchPage() {
           isAnalyzing={isAnalyzing}
           onSelectPreset={(presetId) => {
             setHighlightedGapId(null);
+            setLinkedAppNotice(null);
             void selectPreset(presetId);
           }}
           onUpdateProfile={updateProfile}
+          onApplyPresetProfile={handleApplyPresetProfile}
           onRunGapAnalysis={() => {
             setHighlightedGapId(null);
             void runGapAnalysis();
           }}
+        />
+
+        {/* Campus Compatibility & Claim Credibility Audit */}
+        <ClaimCredibilityPanel
+          parsedResume={parsedResume}
+          compatibility={compatibility}
+          credibility={credibility}
+        />
+
+        {/* AI Resume Bullet Improver */}
+        <ResumeImproverPanel
+          plan={improvementPlan}
+          resumeText={profile.resumeText}
+          onApplySuggestion={applyBulletSuggestion}
+          onInsertMissingKeyword={insertMissingKeyword}
         />
 
         {/* Computed Gap Matrix & Roadmap */}

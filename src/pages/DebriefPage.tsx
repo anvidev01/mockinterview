@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { useStudioEngine } from '@/app/StudioEngineProvider';
+import { useDebriefReport } from '@/domains/analytics/hooks/useDebriefReport';
 import { getHireCalibration } from '@/domains/interview/engine/rubricScorer';
 import { useInterviewSession } from '@/domains/interview/hooks/useInterviewSession';
 import type { SubmitRetakeResult } from '@/domains/interview/hooks/useMicroRetake';
@@ -15,8 +16,10 @@ import type {
   RolePreset,
   RubricAxisId,
 } from '@/domains/interview/types/interview.types';
+import { ActionableStepsPanel } from '@/features/debrief/ActionableStepsPanel';
 import { CitedTranscriptViewer } from '@/features/debrief/CitedTranscriptViewer';
 import { MicroRetakePanel } from '@/features/debrief/MicroRetakePanel';
+import { ReportExportBar } from '@/features/debrief/ReportExportBar';
 import { RubricScorecard } from '@/features/debrief/RubricScorecard';
 import { PageShell } from '@/shared/layout/PageShell';
 import { Button } from '@/shared/ui/Button';
@@ -116,6 +119,12 @@ export function DebriefPage() {
 
   const displayedAttempt =
     viewedAttemptNumber === 2 && attempt2 ? attempt2 : attempt1;
+
+  const { report, exportMarkdown, exportJson, printPdf } = useDebriefReport({
+    session,
+    activeAttempt: displayedAttempt,
+    activeQuestion,
+  });
 
   const averageScore = useMemo(() => {
     if (!session || answeredQuestions.length === 0) return 0;
@@ -338,7 +347,7 @@ export function DebriefPage() {
           </div>
 
           {/* Question Switcher */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <div className="no-print flex flex-wrap items-center justify-between gap-3 pt-1">
             <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Answered questions">
               {answeredQuestions.map((question, idx) => {
                 const isSelected = question.id === activeQuestion.id;
@@ -414,6 +423,14 @@ export function DebriefPage() {
           </div>
         </header>
 
+        {report ? (
+          <ReportExportBar
+            onExportMarkdown={exportMarkdown}
+            onExportJson={exportJson}
+            onPrintPdf={printPdf}
+          />
+        ) : null}
+
         {/* Active Prompt Context Strip */}
         <section className="border border-hairline-strong bg-surface rounded-[4px] divide-y divide-hairline overflow-hidden">
           <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3">
@@ -443,6 +460,7 @@ export function DebriefPage() {
               selectedAxisId={selectedAxisId}
               onSelectAxis={setSelectedAxisId}
               attemptLabel={`Attempt ${displayedAttempt.attemptNumber}`}
+              extendedAxes={report?.activeAttemptExtendedAxes}
             />
           </div>
 
@@ -454,9 +472,13 @@ export function DebriefPage() {
               rubric={displayedAttempt.rubric}
               selectedAxisId={selectedAxisId}
               onSelectAxis={setSelectedAxisId}
+              timestampedSegments={report?.activeTimestampedSegments}
+              telemetrySummary={report?.activeTelemetrySummary}
             />
           </div>
         </div>
+
+        {report ? <ActionableStepsPanel report={report} /> : null}
 
         {/* 90-Second Micro-Retake Panel */}
         <MicroRetakePanel

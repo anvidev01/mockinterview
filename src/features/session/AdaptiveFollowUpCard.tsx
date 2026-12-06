@@ -15,6 +15,8 @@ interface AdaptiveFollowUpCardProps {
   scoredAttempt: AnswerAttempt | null;
   isLastQuestion: boolean;
   nextQuestionNumber: number;
+  personalityLabel?: string;
+  framedProbeQuestion?: string;
   onSubmitFollowUp: (followUpAnswerText: string) => Promise<void>;
   onSkipFollowUp: () => Promise<void>;
   onAdvanceNext: () => void;
@@ -27,6 +29,8 @@ export function AdaptiveFollowUpCard({
   scoredAttempt,
   isLastQuestion,
   nextQuestionNumber,
+  personalityLabel,
+  framedProbeQuestion,
   onSubmitFollowUp,
   onSkipFollowUp,
   onAdvanceNext,
@@ -80,6 +84,11 @@ export function AdaptiveFollowUpCard({
           <span className="font-mono text-[11px] uppercase tracking-wider text-terracotta font-semibold">
             Adaptive Cross-Examination
           </span>
+          {personalityLabel ? (
+            <span className="font-mono text-[10px] uppercase tracking-wider bg-surface-raised border border-hairline px-2 py-0.5 rounded-[2px] text-ink">
+              {personalityLabel}
+            </span>
+          ) : null}
           {followUp?.focusedGap ? (
             <span className="font-mono text-[10px] uppercase tracking-wider bg-paper px-2 py-0.5 rounded-[2px] text-subtle">
               Focus: {followUp.focusedGap}
@@ -122,7 +131,7 @@ export function AdaptiveFollowUpCard({
             </div>
 
             <blockquote className="font-editorial text-xl leading-snug text-ink">
-              &ldquo;{followUp.probeQuestion}&rdquo;
+              &ldquo;{framedProbeQuestion ?? followUp.probeQuestion}&rdquo;
             </blockquote>
           </div>
 
