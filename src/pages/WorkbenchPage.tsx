@@ -7,7 +7,6 @@ import { IntakeForm } from '@/features/workbench/IntakeForm';
 import { QuestionRoadmap } from '@/features/workbench/QuestionRoadmap';
 import { PageShell } from '@/shared/layout/PageShell';
 import { Button } from '@/shared/ui/Button';
-import { HairlinePanel } from '@/shared/ui/HairlinePanel';
 
 export function WorkbenchPage() {
   const navigate = useNavigate();
@@ -55,25 +54,23 @@ export function WorkbenchPage() {
 
   return (
     <PageShell>
-      <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-12 lg:px-8 space-y-10">
-        {/* Editorial Page Header */}
-        <header className="grid grid-cols-1 gap-6 border-b border-hairline pb-8 lg:grid-cols-12 lg:items-end">
-          <div className="lg:col-span-8 space-y-3">
-            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <span className="font-mono text-[11px] uppercase tracking-wider text-terracotta">
+      <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 sm:py-10 lg:px-8 space-y-8">
+        {/* Compact Studio Control Header */}
+        <header className="grid grid-cols-1 gap-6 border-b border-hairline pb-6 lg:grid-cols-12 lg:items-end">
+          <div className="lg:col-span-8 space-y-2.5">
+            <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+              <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-terracotta">
                 Resume + Target JD Workbench
               </span>
               <span className="hidden sm:inline text-hairline-strong">·</span>
-              <span className="font-mono text-[11px] text-muted">
+              <span className="font-mono text-[11px] text-subtle">
                 Local browser storage · Zero-login calibration
               </span>
             </div>
-            <h1 className="font-display text-4xl sm:text-5xl tracking-tight text-ink leading-[1.06]">
-              Map the discrepancies between your{' '}
-              <span className="italic text-terracotta">resume</span> and the{' '}
-              <span className="italic">job description</span>.
+            <h1 className="font-display font-bold text-3xl sm:text-4xl tracking-[-0.03em] text-ink leading-[1.06]">
+              Map the discrepancies between your resume and the job description.
             </h1>
-            <p className="max-w-2xl text-sm sm:text-base leading-relaxed text-muted">
+            <p className="max-w-2xl text-sm sm:text-[15px] leading-relaxed text-muted">
               Load a preset or paste your own material. Mocklingo isolates missing JD proof and
               under-leveraged resume metrics, then generates a tailored 3-question round built to
               probe those exact lines.
@@ -82,9 +79,9 @@ export function WorkbenchPage() {
 
           <div className="lg:col-span-4 lg:flex lg:justify-end">
             {activeSession ? (
-              <HairlinePanel tone="surface" padded={false} className="p-3.5 w-full space-y-2">
+              <div className="w-full rounded-[4px] border border-hairline-strong bg-surface p-3.5 space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-mono text-[10px] uppercase tracking-wider text-muted">
+                  <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-subtle">
                     Saved Session Found
                   </span>
                   <span className="font-mono text-[11px] tabular-nums text-ink">
@@ -114,16 +111,15 @@ export function WorkbenchPage() {
                     Clear saved
                   </button>
                 </div>
-              </HairlinePanel>
+              </div>
             ) : (
-              <div className="rounded-sm border border-hairline bg-surface/50 px-4 py-3 text-xs text-muted">
-                <p className="font-mono text-[10px] uppercase tracking-wider text-ink mb-1">
+              <div className="w-full rounded-[4px] border border-hairline bg-surface px-4 py-3 text-xs text-muted">
+                <p className="font-mono text-[10px] uppercase tracking-[0.08em] text-ink mb-1">
                   Supported Formats
                 </p>
                 <p>
-                  Paste plain text or upload local <code className="font-mono">.txt</code> /{' '}
-                  <code className="font-mono">.md</code> files. PDF/DOCX server extraction arrives in
-                  Phase 2.
+                  Paste plain text or upload local <code className="font-mono text-ink">.txt</code> /{' '}
+                  <code className="font-mono text-ink">.md</code> files directly below.
                 </p>
               </div>
             )}
@@ -133,7 +129,7 @@ export function WorkbenchPage() {
         {error ? (
           <div
             role="alert"
-            className="rounded-sm border border-crimson/40 bg-crimson/8 px-4 py-3 text-sm text-crimson"
+            className="rounded-[4px] border border-crimson/40 bg-crimson-soft px-4 py-3 text-sm text-crimson"
           >
             {error}
           </div>
@@ -173,16 +169,16 @@ export function WorkbenchPage() {
             />
           </div>
         ) : (
-          <HairlinePanel tone="surface" className="text-center py-10 space-y-3">
+          <div className="rounded-[4px] border border-hairline bg-surface text-center py-10 px-4 space-y-3">
             <p className="font-editorial text-lg text-ink">
-              Computing your Resume-to-JD Gap Matrix…
+              Computing your Resume-to-JD Gap Matrix...
             </p>
             <div>
               <Button variant="outline" size="sm" onClick={() => void runGapAnalysis()}>
                 Run gap analysis now
               </Button>
             </div>
-          </HairlinePanel>
+          </div>
         )}
       </div>
     </PageShell>

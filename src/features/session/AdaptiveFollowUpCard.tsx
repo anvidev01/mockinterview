@@ -6,7 +6,6 @@ import type {
   AnswerAttempt,
 } from '@/domains/interview/types/interview.types';
 import { Button } from '@/shared/ui/Button';
-import { HairlinePanel } from '@/shared/ui/HairlinePanel';
 import { ScoreBadge } from '@/shared/ui/ScoreBadge';
 import { TranscriptTag } from '@/shared/ui/TranscriptTag';
 
@@ -72,24 +71,23 @@ export function AdaptiveFollowUpCard({
   const wordCount = followUpText.trim() ? followUpText.trim().split(/\s+/).length : 0;
 
   return (
-    <HairlinePanel
-      tone="surface"
-      className="border-l-4 border-l-terracotta space-y-4"
+    <section
+      className="border border-hairline-strong border-l-4 border-l-terracotta bg-surface rounded-[4px] divide-y divide-hairline overflow-hidden"
       aria-live="polite"
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline-strong pb-3">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3.5 sm:px-6">
+        <div className="flex flex-wrap items-center gap-2">
           <span className="font-mono text-[11px] uppercase tracking-wider text-terracotta font-semibold">
             Adaptive Cross-Examination
           </span>
           {followUp?.focusedGap ? (
-            <span className="font-mono text-[10px] uppercase tracking-wider border border-hairline-strong bg-paper px-2 py-0.5 rounded-sm text-muted">
+            <span className="font-mono text-[10px] uppercase tracking-wider bg-paper px-2 py-0.5 rounded-[2px] text-subtle">
               Focus: {followUp.focusedGap}
             </span>
           ) : null}
         </div>
 
-        <span className="font-mono text-[11px] uppercase tracking-wider text-muted">
+        <span className="font-mono text-[11px] uppercase tracking-wider text-subtle">
           {streamStatus === 'analyzing'
             ? 'Analyzing response...'
             : streamStatus === 'streaming'
@@ -101,33 +99,35 @@ export function AdaptiveFollowUpCard({
       </div>
 
       {isLoadingProbe ? (
-        <div className="space-y-2 py-2">
+        <div className="bg-surface-raised p-5 sm:p-6 space-y-2.5">
           <p className="font-editorial text-lg text-ink">
             {streamStatus === 'analyzing'
               ? 'Cross-checking your answer against resume metrics and JD requirements...'
               : 'Generating targeted follow-up probe...'}
           </p>
-          <div className="h-1.5 w-48 overflow-hidden rounded-xs bg-hairline">
+          <div className="h-1.5 w-48 overflow-hidden rounded-[2px] bg-hairline">
             <div className="h-full w-2/3 bg-terracotta animate-pulse" />
           </div>
         </div>
       ) : null}
 
       {!isLoadingProbe && followUp ? (
-        <div className="space-y-4">
-          <div className="rounded-sm border border-hairline bg-paper/80 px-3.5 py-2.5 text-xs leading-relaxed text-muted">
-            <span className="font-mono text-[10px] uppercase tracking-wider text-ochre mr-2">
-              Trigger reason:
-            </span>
-            {followUp.triggerReason}
+        <>
+          <div className="bg-surface-raised p-5 sm:p-6 space-y-3">
+            <div className="border-l-2 border-l-amber pl-3 text-xs leading-relaxed text-muted">
+              <span className="font-mono text-[10px] uppercase tracking-wider text-amber font-medium mr-2">
+                Trigger reason:
+              </span>
+              {followUp.triggerReason}
+            </div>
+
+            <blockquote className="font-editorial text-xl leading-snug text-ink">
+              &ldquo;{followUp.probeQuestion}&rdquo;
+            </blockquote>
           </div>
 
-          <blockquote className="font-editorial text-xl leading-snug text-ink">
-            “{followUp.probeQuestion}”
-          </blockquote>
-
           {!scoredAttempt ? (
-            <div className="space-y-3 pt-1">
+            <div className="bg-paper p-5 sm:p-6 space-y-3">
               <label htmlFor="adaptive-followup-input" className="sr-only">
                 Follow-up response
               </label>
@@ -139,13 +139,13 @@ export function AdaptiveFollowUpCard({
                 onKeyDown={handleKeyDown}
                 disabled={isSubmitting}
                 placeholder="Answer the follow-up directly with your specific action, metric, or trade-off..."
-                className="w-full rounded-sm border border-hairline-strong bg-surface-raised px-3.5 py-2.5 text-sm leading-relaxed text-ink placeholder:text-muted/70 focus:border-terracotta focus:outline-none"
+                className="w-full rounded-[4px] border border-hairline-strong bg-surface-raised px-3.5 py-2.5 text-sm leading-relaxed text-ink placeholder:text-subtle focus:border-terracotta focus:outline-none"
               />
 
               <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-3 font-mono text-[11px] text-muted tabular-nums">
+                <div className="flex items-center gap-3 font-mono text-[11px] text-subtle tabular-nums">
                   <span>{wordCount} words</span>
-                  <span className="hidden sm:inline">• Cmd/Ctrl+Enter to submit</span>
+                  <span className="hidden sm:inline">· Cmd/Ctrl+Enter to submit</span>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
@@ -170,10 +170,10 @@ export function AdaptiveFollowUpCard({
               </div>
             </div>
           ) : (
-            <div className="space-y-4 border-t border-hairline-strong pt-4">
+            <>
               {scoredAttempt.followUpAnswerText ? (
-                <div className="rounded-sm border border-hairline bg-paper px-3.5 py-2.5">
-                  <div className="font-mono text-[10px] uppercase tracking-wider text-muted mb-1">
+                <div className="bg-paper px-5 py-4 sm:px-6 space-y-1">
+                  <div className="font-mono text-[10px] uppercase tracking-wider text-subtle">
                     Your follow-up response
                   </div>
                   <p className="text-sm leading-relaxed text-ink">
@@ -182,7 +182,7 @@ export function AdaptiveFollowUpCard({
                 </div>
               ) : null}
 
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-sm border border-hairline bg-surface-raised p-3.5">
+              <div className="flex flex-wrap items-center justify-between gap-3 bg-surface-raised px-5 py-4 sm:px-6">
                 <div className="space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
                     <ScoreBadge score={scoredAttempt.rubric.overallScore} label="Initial Score" />
@@ -208,10 +208,10 @@ export function AdaptiveFollowUpCard({
                   </Button>
                 )}
               </div>
-            </div>
+            </>
           )}
-        </div>
+        </>
       ) : null}
-    </HairlinePanel>
+    </section>
   );
 }

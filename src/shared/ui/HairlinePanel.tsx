@@ -22,7 +22,7 @@ export function HairlinePanel({
 }: HairlinePanelProps) {
   return (
     <div
-      className={cn('border rounded-sm', toneClasses[tone], padded && 'p-5 sm:p-6', className)}
+      className={cn('border rounded-[4px] shadow-none', toneClasses[tone], padded && 'p-5 sm:p-6', className)}
       {...props}
     />
   );

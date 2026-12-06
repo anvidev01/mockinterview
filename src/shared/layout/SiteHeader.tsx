@@ -15,22 +15,17 @@ export function SiteHeader() {
   const [mobileOpen, setMobileOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-40 border-b border-hairline bg-paper/95 backdrop-blur-xs">
+    <header className="sticky top-0 z-40 border-b border-hairline bg-paper">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        <div className="flex items-center gap-3">
-          <Link
-            to="/"
-            className="font-display text-2xl tracking-tight text-ink hover:text-terracotta transition-colors"
-            onClick={() => setMobileOpen(false)}
-          >
-            Mocklingo
-          </Link>
-          <span className="hidden md:inline-flex items-center border border-hairline-strong bg-surface px-2 py-0.5 font-mono text-[10px] uppercase tracking-wider text-muted rounded-sm">
-            Interactive Studio
-          </span>
-        </div>
+        <Link
+          to="/"
+          className="font-display font-bold text-xl tracking-[-0.03em] text-ink hover:text-terracotta transition-colors"
+          onClick={() => setMobileOpen(false)}
+        >
+          Mocklingo
+        </Link>
 
-        <nav className="hidden md:flex items-center gap-1" aria-label="Primary navigation">
+        <nav className="hidden md:flex items-center gap-6 h-full" aria-label="Primary navigation">
           {NAV_ITEMS.map((item) => (
             <NavLink
               key={item.to}
@@ -38,10 +33,10 @@ export function SiteHeader() {
               end={item.to === '/'}
               className={({ isActive }) =>
                 cn(
-                  'px-3 py-1.5 text-sm rounded-sm transition-colors duration-100',
+                  'inline-flex h-full items-center border-b-2 px-1 text-sm transition-colors duration-100',
                   isActive
-                    ? 'bg-surface text-ink font-medium border border-hairline-strong'
-                    : 'text-muted hover:text-ink hover:bg-surface/60 border border-transparent'
+                    ? 'border-terracotta text-ink font-medium'
+                    : 'border-transparent text-muted hover:text-ink'
                 )
               }
             >
@@ -53,14 +48,14 @@ export function SiteHeader() {
         <div className="flex items-center gap-3">
           <Link
             to="/workbench"
-            className="hidden sm:inline-flex items-center justify-center h-9 px-3.5 rounded-sm bg-terracotta text-paper text-xs font-medium hover:bg-terracotta-hover transition-colors"
+            className="hidden sm:inline-flex items-center justify-center h-9 px-3.5 rounded-[4px] bg-terracotta text-paper text-xs font-medium hover:bg-terracotta-hover transition-colors"
           >
-            Open Gap Studio
+            Open Workbench
           </Link>
           <button
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
-            className="md:hidden inline-flex items-center justify-center h-9 w-9 border border-hairline-strong bg-surface text-ink rounded-sm cursor-pointer"
+            className="md:hidden inline-flex items-center justify-center h-9 w-9 border border-hairline-strong bg-surface text-ink rounded-[4px] cursor-pointer"
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={mobileOpen}
           >
@@ -79,10 +74,10 @@ export function SiteHeader() {
               onClick={() => setMobileOpen(false)}
               className={({ isActive }) =>
                 cn(
-                  'block px-3 py-2 text-sm rounded-sm',
+                  'block border-l-2 px-3 py-2 text-sm',
                   isActive
-                    ? 'bg-surface text-ink font-medium border border-hairline-strong'
-                    : 'text-muted hover:text-ink hover:bg-surface/50'
+                    ? 'border-terracotta bg-surface text-ink font-medium'
+                    : 'border-transparent text-muted hover:text-ink hover:bg-surface'
                 )
               }
             >
@@ -93,9 +88,9 @@ export function SiteHeader() {
             <Link
               to="/workbench"
               onClick={() => setMobileOpen(false)}
-              className="block w-full text-center py-2 rounded-sm bg-terracotta text-paper text-sm font-medium"
+              className="block w-full text-center py-2 rounded-[4px] bg-terracotta text-paper text-sm font-medium hover:bg-terracotta-hover transition-colors"
             >
-              Open Gap Studio
+              Open Workbench
             </Link>
           </div>
         </div>

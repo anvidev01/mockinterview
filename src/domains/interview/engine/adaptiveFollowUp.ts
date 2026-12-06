@@ -77,7 +77,7 @@ export function createLocalAdaptiveInterviewer(): IAdaptiveInterviewerService {
           id: followUpId,
           focusedGap,
           triggerReason: `Used collective "we" (${weMatches.length} times) with zero personal "I" ownership markers`,
-          probeQuestion: `You described what the team did—what specific technical or product decision did you personally own on ${focusedGap}, and where did you have to overrule or convince someone else?`,
+          probeQuestion: `You described what the team did, but what specific technical or product decision did you personally own on ${focusedGap}, and where did you have to overrule or convince someone else?`,
         };
       }
 
@@ -91,7 +91,7 @@ export function createLocalAdaptiveInterviewer(): IAdaptiveInterviewerService {
           focusedGap,
           triggerReason: `No quantitative result metric cited in response${resumeHint}`,
           probeQuestion: unmentionedResumeMetric
-            ? `You explained the approach, but left out measurable proof. Your background cites ${unmentionedResumeMetric}—what was the baseline before your work, what changed afterward, and how did you verify the gain?`
+            ? `You explained the approach, but left out measurable proof. Your background cites ${unmentionedResumeMetric}. What was the baseline before your work, what changed afterward, and how did you verify the gain?`
             : `What concrete metrics moved because of this work (${question.expectedMetricsHint})? Give the baseline, final number, and timeframe.`,
         };
       }
@@ -120,7 +120,7 @@ export function createLocalAdaptiveInterviewer(): IAdaptiveInterviewerService {
       return {
         id: followUpId,
         focusedGap,
-        triggerReason: 'Solid ownership, metrics, and trade-offs—probing scale & edge-case resilience',
+        triggerReason: 'Solid ownership, metrics, and trade-offs: probing scale and edge-case resilience',
         probeQuestion: `Given the trade-off you described on ${focusedGap}, what breaks first at 5x scale or during a partial dependency outage, and what guardrail would you instrument before shipping?`,
       };
     },

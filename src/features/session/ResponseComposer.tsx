@@ -2,7 +2,6 @@ import { useEffect, useRef, type KeyboardEvent } from 'react';
 import { CornerDownLeft, Mic, MicOff } from 'lucide-react';
 import { useSpeechDictation } from '@/domains/interview/hooks/useSpeechDictation';
 import { Button } from '@/shared/ui/Button';
-import { HairlinePanel } from '@/shared/ui/HairlinePanel';
 import { cn } from '@/shared/ui/cn';
 
 interface ResponseComposerProps {
@@ -80,11 +79,11 @@ export function ResponseComposer({
   const wordCount = trimmed ? trimmed.split(/\s+/).length : 0;
 
   return (
-    <HairlinePanel tone="raised" className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+    <section className="border border-hairline-strong bg-surface-raised rounded-[4px] divide-y divide-hairline overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-2 bg-surface px-5 py-3 sm:px-6">
         <label
           htmlFor={id}
-          className="font-mono text-[11px] uppercase tracking-wider text-muted"
+          className="font-mono text-[11px] uppercase tracking-wider text-muted font-medium"
         >
           Your Rehearsal Response
         </label>
@@ -103,12 +102,12 @@ export function ResponseComposer({
                 : 'Speech recognition is unsupported in this browser'
             }
             className={cn(
-              'inline-flex items-center gap-1.5 rounded-sm border px-2.5 py-1 font-mono text-[11px] transition-colors',
+              'inline-flex items-center gap-1.5 rounded-[4px] border px-2.5 py-1 font-mono text-[11px] transition-colors',
               !isSupported
-                ? 'border-hairline bg-surface/60 text-muted/65 cursor-not-allowed'
+                ? 'border-hairline bg-paper text-subtle cursor-not-allowed'
                 : isListening
-                  ? 'border-terracotta bg-terracotta/12 text-terracotta cursor-pointer'
-                  : 'border-hairline-strong bg-surface text-ink hover:bg-hairline/55 cursor-pointer'
+                  ? 'border-terracotta bg-accent-soft text-terracotta cursor-pointer'
+                  : 'border-hairline-strong bg-paper text-ink hover:bg-surface cursor-pointer'
             )}
           >
             {isListening ? (
@@ -126,51 +125,53 @@ export function ResponseComposer({
         </div>
       </div>
 
-      {!isSupported ? (
-        <p className="text-xs text-muted">
-          Voice dictation is unavailable in this browser—type or paste your response directly.
-        </p>
-      ) : isListening ? (
-        <p className="font-mono text-xs text-terracotta">
-          Dictating live into the editor below. You can edit any misheard technical terms before
-          submitting.
-        </p>
-      ) : null}
+      <div className="p-5 sm:p-6 space-y-3">
+        {!isSupported ? (
+          <p className="text-xs text-subtle">
+            Voice dictation is unavailable in this browser. Type or paste your response directly.
+          </p>
+        ) : isListening ? (
+          <p className="font-mono text-xs text-terracotta">
+            Dictating live into the editor below. You can edit any misheard technical terms before
+            submitting.
+          </p>
+        ) : null}
 
-      {speechError ? (
-        <p className="text-xs text-crimson" role="status">
-          {speechError}
-        </p>
-      ) : null}
+        {speechError ? (
+          <p className="text-xs text-crimson" role="status">
+            {speechError}
+          </p>
+        ) : null}
 
-      <textarea
-        id={id}
-        rows={7}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        onKeyDown={handleKeyDown}
-        disabled={disabled || isSubmitting}
-        placeholder={placeholder}
-        className="w-full rounded-sm border border-hairline-strong bg-paper px-4 py-3 text-[15px] leading-relaxed text-ink placeholder:text-muted/70 focus:border-terracotta focus:outline-none disabled:opacity-60"
-      />
+        <textarea
+          id={id}
+          rows={7}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          onKeyDown={handleKeyDown}
+          disabled={disabled || isSubmitting}
+          placeholder={placeholder}
+          className="w-full rounded-[4px] border border-hairline-strong bg-paper px-4 py-3 text-[15px] leading-relaxed text-ink placeholder:text-subtle focus:border-terracotta focus:outline-none disabled:bg-surface disabled:text-muted"
+        />
 
-      {expectedMetricsHint ? (
-        <div className="rounded-sm border border-hairline bg-surface/75 px-3 py-2 text-xs text-muted">
-          <span className="font-mono text-[10px] uppercase tracking-wider text-ochre mr-2">
-            Evidence target:
-          </span>
-          {expectedMetricsHint}
-        </div>
-      ) : null}
+        {expectedMetricsHint ? (
+          <div className="border-l-2 border-l-amber bg-surface px-3.5 py-2 text-xs text-muted">
+            <span className="font-mono text-[10px] uppercase tracking-wider text-amber font-medium mr-2">
+              Evidence target:
+            </span>
+            {expectedMetricsHint}
+          </div>
+        ) : null}
+      </div>
 
-      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-hairline pt-3">
-        <div className="flex flex-wrap items-center gap-3 font-mono text-xs tabular-nums text-muted">
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-surface px-5 py-3.5 sm:px-6">
+        <div className="flex flex-wrap items-center gap-3 font-mono text-xs tabular-nums text-subtle">
           <span>
             <strong className="text-ink font-medium">{wordCount}</strong> words
           </span>
-          <span>•</span>
-          <span>Aim for 90–180 words</span>
-          <span className="hidden sm:inline">• Cmd/Ctrl+Enter to submit</span>
+          <span aria-hidden="true">·</span>
+          <span>Aim for 90-180 words</span>
+          <span className="hidden sm:inline">· Cmd/Ctrl+Enter to submit</span>
         </div>
 
         <Button
@@ -183,6 +184,6 @@ export function ResponseComposer({
           {isSubmitting ? 'Analyzing & Probing...' : submitLabel}
         </Button>
       </div>
-    </HairlinePanel>
+    </section>
   );
 }

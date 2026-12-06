@@ -13,10 +13,10 @@ const variantClasses: Record<ButtonVariant, string> = {
   primary:
     'bg-terracotta text-paper border border-terracotta hover:bg-terracotta-hover active:translate-y-px',
   secondary:
-    'bg-surface text-ink border border-hairline-strong hover:bg-hairline/55 active:translate-y-px',
+    'bg-surface text-ink border border-hairline-strong hover:bg-hairline/70 active:translate-y-px',
   outline:
-    'bg-transparent text-ink border border-hairline-strong hover:border-ink/45 hover:bg-surface/60',
-  ghost: 'bg-transparent text-muted border border-transparent hover:text-ink hover:bg-surface/70',
+    'bg-surface-raised text-ink border border-hairline-strong hover:border-ink/60 hover:bg-surface',
+  ghost: 'bg-transparent text-muted border border-transparent hover:text-ink hover:bg-surface',
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
@@ -38,7 +38,7 @@ export function Button({
       type={type}
       disabled={disabled}
       className={cn(
-        'inline-flex items-center justify-center gap-2 rounded-sm font-medium transition-colors duration-100 cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed disabled:active:translate-y-0',
+        'inline-flex items-center justify-center gap-2 rounded-[4px] font-medium transition-colors duration-100 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed disabled:active:translate-y-0',
         variantClasses[variant],
         sizeClasses[size],
         className

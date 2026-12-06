@@ -136,19 +136,20 @@ function isHeaderOnlyLine(line: string): boolean {
   if (/^[a-z\s/&]+:\s*$/i.test(line)) {
     return true;
   }
-  // Skip role/tenure header lines like "Senior Software Engineer — Ledger & API Platform (2022–Present)"
+  // Skip role/tenure header lines like "Senior Software Engineer | Ledger & API Platform (2022-Present)"
   if (
     /\((?:19|20)\d{2}\s*[–-]\s*(?:present|current|(?:19|20)\d{2})\)/i.test(line) &&
     extractMetricsFromText(line).length === 0
   ) {
     return true;
   }
+  const hasHeaderDelimiter =
+    line.includes(' | ') || line.includes(' - ') || line.includes('—') || line.includes('–');
   if (
-    line.length < 70 &&
+    line.length < 85 &&
     !line.includes('.') &&
-    !line.includes(',') &&
-    !/\d/.test(line) &&
-    (line.includes('—') || line.includes('–'))
+    extractMetricsFromText(line).length === 0 &&
+    hasHeaderDelimiter
   ) {
     return true;
   }
@@ -176,7 +177,20 @@ function extractSubstantiveLines(text: string): string[] {
 }
 
 const TITLE_LOWERCASE_CONNECTORS = new Set(['and', 'or', 'with', 'to', 'for', 'of', 'in', 'on', 'via']);
-const TRAILING_PREPOSITIONS = new Set([
+const LEADING_FILLER_VERBS = new Set([
+  'built', 'build', 'designed', 'design', 'redesigned', 'redesign',
+  'own', 'owned', 'drive', 'drove', 'lead', 'led', 'mentored', 'mentor',
+  'created', 'create', 'evaluated', 'evaluate', 'analyzed', 'analyze',
+  'scaled', 'scale', 'partner', 'partnered', 'write', 'wrote', 'apply', 'applied',
+  'operate', 'operated', 'architect', 'architected', 'diagnosed', 'diagnose',
+  'implemented', 'implement', 'align', 'aligned', 'develop', 'developed',
+  'manage', 'managed', 'establish', 'established', 'maintain', 'maintained',
+]);
+const SKIPPED_LABEL_FILLERS = new Set([
+  'a', 'an', 'the', 'closely', 'directly', 'effectively', 'separately', 'specifically',
+  'clean', 'clear', 'tested', 'new', 'key', 'various',
+]);
+const TRAILING_DANGLING_WORDS = new Set([
   ...TITLE_LOWERCASE_CONNECTORS,
   'across',
   'into',
@@ -187,21 +201,79 @@ const TRAILING_PREPOSITIONS = new Set([
   'against',
   'from',
   'by',
+  'as',
+  'such',
+  'during',
+  'while',
+  'where',
+  'when',
+  'that',
+  'which',
+  'using',
+  'including',
+  'handling',
+  'tracking',
+  'replacing',
+  'driving',
+  'cutting',
+  'saving',
+  'raising',
+  'lifting',
+  'preserving',
+  'maintaining',
+  'implemented',
+  'built',
+  'designed',
+  'distributed',
+  'peak',
 ]);
 const PRESERVE_LOWERCASE_TERMS = new Set(['dbt', 'iOS', 'macOS', 'gRPC', 'p99', 'p95', 'e2e']);
 
+function formatThemeWord(word: string, index: number): string {
+  const lower = word.toLowerCase();
+  if (index > 0 && TITLE_LOWERCASE_CONNECTORS.has(lower)) {
+    return lower;
+  }
+  if (PRESERVE_LOWERCASE_TERMS.has(word) || PRESERVE_LOWERCASE_TERMS.has(lower)) {
+    return word;
+  }
+  if (word === word.toUpperCase() && word.length >= 2) {
+    return word;
+  }
+  if (/[A-Z].*[A-Z]/.test(word)) {
+    return word;
+  }
+  if (word.includes('-') && !word.includes('/')) {
+    return word
+      .split('-')
+      .map((part) => {
+        if (!part) return part;
+        if (part === part.toUpperCase() && part.length >= 2) return part;
+        return part.charAt(0).toUpperCase() + part.slice(1).toLowerCase();
+      })
+      .join('-');
+  }
+  return word.charAt(0).toUpperCase() + word.slice(1);
+}
+
 function buildThemeLabel(line: string, fallbackIndex: number): string {
-  const cleaned = line
+  const primaryClause = line
     .replace(/^[a-z]+\s*:\s*/i, '')
-    .replace(/[,.;:!?()[\]{}]/g, ' ')
+    .split(/;|\s+[|—–]\s+/)[0] ?? line;
+
+  const cleaned = primaryClause
+    .replace(/[,.;:!?()[\]{}>]+/g, ' ')
     .trim();
 
   const words = cleaned.split(/\s+/).filter(Boolean);
-  // Drop leading filler adverbs/articles while keeping natural mid-phrase connectors.
   const trimmedWords = [...words];
+
+  // Strip leading generic action verbs/connectors when at least 2 substantive words remain.
   while (
     trimmedWords.length > 2 &&
-    TITLE_LOWERCASE_CONNECTORS.has(trimmedWords[0]?.toLowerCase() ?? '')
+    (TITLE_LOWERCASE_CONNECTORS.has(trimmedWords[0]?.toLowerCase() ?? '') ||
+      SKIPPED_LABEL_FILLERS.has(trimmedWords[0]?.toLowerCase() ?? '') ||
+      LEADING_FILLER_VERBS.has(trimmedWords[0]?.toLowerCase() ?? ''))
   ) {
     trimmedWords.shift();
   }
@@ -209,24 +281,31 @@ function buildThemeLabel(line: string, fallbackIndex: number): string {
   const picked: string[] = [];
   for (const word of trimmedWords) {
     const lower = word.toLowerCase();
-    if (lower === 'closely' || lower === 'directly' || lower === 'effectively') {
+    if (SKIPPED_LABEL_FILLERS.has(lower)) {
       continue;
     }
-    if (/^\d+%?$/.test(word)) {
+    if (/^\$?[\d,.]+[%kKmMbB+×x]?$/.test(word)) {
       continue;
     }
     if (picked.length === 0 && TITLE_LOWERCASE_CONNECTORS.has(lower)) {
       continue;
     }
+    if (
+      picked.length >= 2 &&
+      (lower === 'such' || lower === 'including' || lower === 'using' || lower === 'handling')
+    ) {
+      break;
+    }
     picked.push(word);
-    if (picked.length >= 5) {
+    const maxWords = picked.some((w) => TITLE_LOWERCASE_CONNECTORS.has(w.toLowerCase())) ? 5 : 4;
+    if (picked.length >= maxWords) {
       break;
     }
   }
 
   while (
     picked.length > 1 &&
-    TRAILING_PREPOSITIONS.has(picked[picked.length - 1]?.toLowerCase() ?? '')
+    TRAILING_DANGLING_WORDS.has(picked[picked.length - 1]?.toLowerCase() ?? '')
   ) {
     picked.pop();
   }
@@ -236,24 +315,7 @@ function buildThemeLabel(line: string, fallbackIndex: number): string {
     return `Requirement ${fallbackIndex + 1}`;
   }
 
-  return finalWords
-    .map((word, index) => {
-      const lower = word.toLowerCase();
-      if (index > 0 && TITLE_LOWERCASE_CONNECTORS.has(lower)) {
-        return lower;
-      }
-      if (PRESERVE_LOWERCASE_TERMS.has(word) || PRESERVE_LOWERCASE_TERMS.has(lower)) {
-        return word;
-      }
-      if (word === word.toUpperCase() && word.length >= 2) {
-        return word;
-      }
-      if (/[A-Z].*[A-Z]/.test(word)) {
-        return word;
-      }
-      return word.charAt(0).toUpperCase() + word.slice(1);
-    })
-    .join(' ');
+  return finalWords.map((word, index) => formatThemeWord(word, index)).join(' ');
 }
 
 function hashText(input: string): string {
@@ -494,7 +556,7 @@ export function createLocalGapAnalyzer(): IGapAnalyzerService {
               ? `Describe a high-stakes disagreement or pivot around "${q3Target?.skillOrTheme ?? profile.roleTitle}" (${profile.seniority}). How did you align skeptical stakeholders and measure whether your call was right?`
               : profile.roundType === 'managerial'
                 ? `How would you structure team ownership, quality bars, and delivery trade-offs for "${q3Target?.skillOrTheme ?? profile.roleTitle}" at a ${profile.seniority} level when deadlines and reliability collide?`
-                : `Looking at "${q3Target?.jdRequirement ?? profile.roleTitle}", walk through an architectural or analytical trade-off you made—what alternative did you reject, and what failure mode kept you up at night?`,
+                : `Looking at "${q3Target?.jdRequirement ?? profile.roleTitle}", walk through an architectural or analytical trade-off you made: what alternative did you reject, and what failure mode kept you up at night?`,
           rationale: `Calibrated for a ${profile.seniority} ${profile.roundType} round, probing ${roundLens}.`,
           targetGapId: q3Target?.id ?? 'gap-3',
           expectedMetricsHint: `Explicitly contrast two alternatives, state the downside you accepted, and tie the decision to a measurable outcome.`,

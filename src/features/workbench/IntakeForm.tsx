@@ -7,7 +7,6 @@ import type {
   RolePreset,
 } from '@/domains/interview/types/interview.types';
 import { Button } from '@/shared/ui/Button';
-import { HairlinePanel } from '@/shared/ui/HairlinePanel';
 import { cn } from '@/shared/ui/cn';
 
 interface IntakeFormProps {
@@ -27,8 +26,8 @@ const ROUND_OPTIONS: Array<{ value: InterviewRoundType; label: string; detail: s
 
 const SENIORITY_OPTIONS: Array<{ value: CandidateSeniority; label: string }> = [
   { value: 'internship', label: 'Internship' },
-  { value: 'early-career', label: 'Early-Career (L3–L4)' },
-  { value: 'mid-senior', label: 'Mid–Senior (L5)' },
+  { value: 'early-career', label: 'Early-Career (L3 to L4)' },
+  { value: 'mid-senior', label: 'Mid-Senior (L5)' },
   { value: 'staff-lead', label: 'Staff / Lead (L6+)' },
 ];
 
@@ -96,19 +95,19 @@ export function IntakeForm({
     profile.resumeText.trim().length >= 20 && profile.jobDescriptionText.trim().length >= 20;
 
   return (
-    <HairlinePanel tone="raised" className="space-y-6">
-      {/* Role Presets Switcher */}
-      <div className="space-y-2.5 border-b border-hairline pb-5">
+    <div className="border border-hairline bg-surface-raised rounded-[4px] divide-y divide-hairline overflow-hidden">
+      {/* 01: Role Preset Segmented Bar */}
+      <div className="p-4 sm:p-5 space-y-3 bg-paper">
         <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
-          <span className="font-mono text-[11px] uppercase tracking-wider text-muted">
-            01 · Load Role Preset or Paste Custom Material
+          <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-subtle">
+            01. Load Role Preset or Paste Custom Material
           </span>
-          <span className="font-mono text-[11px] text-muted">
+          <span className="font-mono text-[11px] text-subtle">
             All edits stay in browser storage
           </span>
         </div>
 
-        <div className="grid grid-cols-1 gap-2.5 md:grid-cols-3">
+        <div className="grid grid-cols-1 divide-y divide-hairline border border-hairline-strong rounded-[4px] bg-surface-raised overflow-hidden md:grid-cols-3 md:divide-y-0 md:divide-x">
           {presets.map((preset) => {
             const selected = profile.presetId === preset.id;
             return (
@@ -121,20 +120,22 @@ export function IntakeForm({
                 }}
                 aria-pressed={selected}
                 className={cn(
-                  'text-left rounded-sm border p-3.5 transition-colors cursor-pointer',
+                  'text-left px-3.5 py-3 transition-colors cursor-pointer',
                   selected
-                    ? 'border-terracotta bg-surface'
-                    : 'border-hairline bg-paper hover:border-hairline-strong hover:bg-surface/45'
+                    ? 'bg-accent-soft border-l-2 border-l-terracotta md:border-l-0 md:border-b-2 md:border-b-terracotta'
+                    : 'bg-surface-raised hover:bg-surface'
                 )}
               >
                 <div className="flex items-start justify-between gap-2">
-                  <span className="text-sm font-semibold text-ink">{preset.title}</span>
+                  <span className="text-xs sm:text-[13px] font-semibold text-ink">
+                    {preset.title}
+                  </span>
                   <span
                     className={cn(
-                      'shrink-0 rounded-sm border px-1.5 py-0.5 font-mono text-[10px] uppercase',
+                      'shrink-0 rounded-[2px] border px-1.5 py-0.5 font-mono text-[10px] uppercase',
                       selected
-                        ? 'border-terracotta/40 bg-terracotta/10 text-terracotta'
-                        : 'border-hairline text-muted'
+                        ? 'border-terracotta/35 bg-surface-raised text-terracotta'
+                        : 'border-hairline text-subtle'
                     )}
                   >
                     {preset.roundType}
@@ -148,11 +149,11 @@ export function IntakeForm({
       </div>
 
       {/* Role Title + Round Type + Seniority */}
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 border-b border-hairline pb-5">
+      <div className="p-4 sm:p-5 grid grid-cols-1 gap-4 lg:grid-cols-12">
         <div className="lg:col-span-4 space-y-1.5">
           <label
             htmlFor="workbench-role-title"
-            className="block font-mono text-[11px] uppercase tracking-wider text-muted"
+            className="block font-mono text-[11px] uppercase tracking-[0.08em] text-subtle"
           >
             Target Role Title
           </label>
@@ -162,12 +163,12 @@ export function IntakeForm({
             value={profile.roleTitle}
             onChange={(e) => onUpdateProfile({ roleTitle: e.target.value, presetId: null })}
             placeholder="e.g. Senior Backend Systems Engineer"
-            className="w-full h-10 rounded-sm border border-hairline-strong bg-paper px-3 text-sm text-ink placeholder:text-muted/60 focus:border-terracotta focus:outline-none"
+            className="w-full h-10 rounded-[4px] border border-hairline-strong bg-paper px-3 text-sm text-ink placeholder:text-subtle focus:border-terracotta focus:outline-none"
           />
         </div>
 
         <div className="lg:col-span-4 space-y-1.5">
-          <span className="block font-mono text-[11px] uppercase tracking-wider text-muted">
+          <span className="block font-mono text-[11px] uppercase tracking-[0.08em] text-subtle">
             Round Type
           </span>
           <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Round Type">
@@ -181,7 +182,7 @@ export function IntakeForm({
                   aria-pressed={active}
                   title={option.detail}
                   className={cn(
-                    'h-10 rounded-sm border px-2 text-xs font-medium transition-colors cursor-pointer',
+                    'h-10 rounded-[4px] border px-2 text-xs font-medium transition-colors cursor-pointer',
                     active
                       ? 'border-ink bg-ink text-paper'
                       : 'border-hairline-strong bg-paper text-ink hover:bg-surface'
@@ -197,7 +198,7 @@ export function IntakeForm({
         <div className="lg:col-span-4 space-y-1.5">
           <label
             htmlFor="workbench-seniority"
-            className="block font-mono text-[11px] uppercase tracking-wider text-muted"
+            className="block font-mono text-[11px] uppercase tracking-[0.08em] text-subtle"
           >
             Seniority Calibration
           </label>
@@ -207,7 +208,7 @@ export function IntakeForm({
             onChange={(e) =>
               onUpdateProfile({ seniority: e.target.value as CandidateSeniority })
             }
-            className="w-full h-10 rounded-sm border border-hairline-strong bg-paper px-3 text-sm text-ink focus:border-terracotta focus:outline-none cursor-pointer"
+            className="w-full h-10 rounded-[4px] border border-hairline-strong bg-paper px-3 text-sm text-ink focus:border-terracotta focus:outline-none cursor-pointer"
           >
             {SENIORITY_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
@@ -219,18 +220,18 @@ export function IntakeForm({
       </div>
 
       {/* Resume & Job Description Dual Editors */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+      <div className="grid grid-cols-1 divide-y divide-hairline lg:grid-cols-2 lg:divide-y-0 lg:divide-x">
         {/* Resume Intake */}
-        <div className="space-y-2">
+        <div className="p-4 sm:p-5 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2 min-h-8">
             <label
               htmlFor="workbench-resume-input"
-              className="font-mono text-[11px] uppercase tracking-wider text-muted"
+              className="font-mono text-[11px] uppercase tracking-[0.08em] text-subtle"
             >
-              02 · Candidate Resume
+              02. Candidate Resume
             </label>
             <div className="flex items-center gap-2">
-              <span className="font-mono text-[11px] tabular-nums text-muted">
+              <span className="font-mono text-[11px] tabular-nums text-subtle">
                 {countWords(profile.resumeText)} words
               </span>
               <input
@@ -258,21 +259,21 @@ export function IntakeForm({
             value={profile.resumeText}
             onChange={(e) => onUpdateProfile({ resumeText: e.target.value, presetId: null })}
             placeholder="Paste your resume bullets, systems owned, and measurable outcomes..."
-            className="w-full rounded-sm border border-hairline-strong bg-surface/55 p-3.5 font-sans text-xs sm:text-[13px] leading-relaxed text-ink placeholder:text-muted/60 focus:border-terracotta focus:bg-paper focus:outline-none"
+            className="w-full rounded-[4px] border border-hairline-strong bg-paper p-3.5 font-sans text-xs sm:text-[13px] leading-relaxed text-ink placeholder:text-subtle focus:border-terracotta focus:bg-surface-raised focus:outline-none"
           />
         </div>
 
         {/* Target JD Intake */}
-        <div className="space-y-2">
+        <div className="p-4 sm:p-5 space-y-2.5">
           <div className="flex flex-wrap items-center justify-between gap-2 min-h-8">
             <label
               htmlFor="workbench-jd-input"
-              className="font-mono text-[11px] uppercase tracking-wider text-muted"
+              className="font-mono text-[11px] uppercase tracking-[0.08em] text-subtle"
             >
-              03 · Target Job Description
+              03. Target Job Description
             </label>
             <div className="flex items-center gap-2">
-              <span className="font-mono text-[11px] tabular-nums text-muted">
+              <span className="font-mono text-[11px] tabular-nums text-subtle">
                 {countWords(profile.jobDescriptionText)} words
               </span>
               <input
@@ -304,19 +305,19 @@ export function IntakeForm({
               onUpdateProfile({ jobDescriptionText: e.target.value, presetId: null })
             }
             placeholder="Paste the target role requirements, responsibilities, and evaluation criteria..."
-            className="w-full rounded-sm border border-hairline-strong bg-surface/55 p-3.5 font-sans text-xs sm:text-[13px] leading-relaxed text-ink placeholder:text-muted/60 focus:border-terracotta focus:bg-paper focus:outline-none"
+            className="w-full rounded-[4px] border border-hairline-strong bg-paper p-3.5 font-sans text-xs sm:text-[13px] leading-relaxed text-ink placeholder:text-subtle focus:border-terracotta focus:bg-surface-raised focus:outline-none"
           />
         </div>
       </div>
 
       {uploadStatus ? (
-        <p className="rounded-sm border border-hairline bg-surface px-3 py-2 font-mono text-xs text-ink">
+        <div className="bg-surface px-4 py-2.5 sm:px-5 font-mono text-xs text-ink">
           {uploadStatus}
-        </p>
+        </div>
       ) : null}
 
       {/* Run Analysis CTA Footer */}
-      <div className="flex flex-col gap-3 border-t border-hairline pt-4 sm:flex-row sm:items-center sm:justify-between">
+      <div className="bg-paper px-4 py-4 sm:px-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <p className="text-xs text-muted">
           {canRunAnalysis
             ? 'Cross-references your resume metrics against JD requirements to surface missing proof and tailored probes.'
@@ -329,9 +330,9 @@ export function IntakeForm({
           disabled={!canRunAnalysis || isAnalyzing}
         >
           <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
-          <span>{isAnalyzing ? 'Analyzing Resume & JD…' : 'Run gap analysis'}</span>
+          <span>{isAnalyzing ? 'Analyzing Resume & JD...' : 'Run gap analysis'}</span>
         </Button>
       </div>
-    </HairlinePanel>
+    </div>
   );
 }

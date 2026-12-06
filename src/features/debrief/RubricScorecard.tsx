@@ -3,7 +3,6 @@ import type {
   RubricAxisId,
   RubricBreakdown,
 } from '@/domains/interview/types/interview.types';
-import { HairlinePanel } from '@/shared/ui/HairlinePanel';
 import { ScoreBadge } from '@/shared/ui/ScoreBadge';
 import { cn } from '@/shared/ui/cn';
 
@@ -17,13 +16,13 @@ interface RubricScorecardProps {
 
 function getBarTone(score: number): string {
   if (score >= 80) return 'bg-forest';
-  if (score >= 62) return 'bg-ochre';
+  if (score >= 62) return 'bg-amber';
   return 'bg-crimson';
 }
 
 function getScoreTextTone(score: number): string {
   if (score >= 80) return 'text-forest';
-  if (score >= 62) return 'text-ochre';
+  if (score >= 62) return 'text-amber';
   return 'text-crimson';
 }
 
@@ -35,14 +34,14 @@ export function RubricScorecard({
   attemptLabel = 'Attempt 1',
 }: RubricScorecardProps) {
   return (
-    <HairlinePanel tone="raised" className="space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-3 border-b border-hairline pb-4">
+    <section className="border border-hairline-strong bg-surface-raised rounded-[4px] divide-y divide-hairline overflow-hidden">
+      <div className="flex flex-wrap items-start justify-between gap-3 bg-surface p-5">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <span className="font-mono text-[11px] uppercase tracking-wider text-muted">
+            <span className="font-mono text-[11px] uppercase tracking-wider text-muted font-medium">
               5-Axis Rubric Breakdown
             </span>
-            <span className="font-mono text-[10px] uppercase tracking-wider border border-hairline-strong bg-surface px-1.5 py-0.5 rounded-sm text-muted">
+            <span className="font-mono text-[10px] uppercase tracking-wider border border-hairline-strong bg-paper px-1.5 py-0.5 rounded-[2px] text-subtle">
               {attemptLabel}
             </span>
           </div>
@@ -65,7 +64,7 @@ export function RubricScorecard({
         </div>
       </div>
 
-      <div className="space-y-2.5" role="list" aria-label="Rubric axis scores">
+      <div className="divide-y divide-hairline" role="list" aria-label="Rubric axis scores">
         {rubric.axes.map((axis) => {
           const isSelected = selectedAxisId === axis.axisId;
           const matchingCount = annotations.filter((a) => a.axisId === axis.axisId).length;
@@ -78,22 +77,22 @@ export function RubricScorecard({
               onClick={() => onSelectAxis(isSelected ? null : axis.axisId)}
               aria-pressed={isSelected}
               className={cn(
-                'w-full text-left rounded-sm border p-3.5 transition-colors duration-100 cursor-pointer',
+                'w-full text-left px-5 py-4 border-l-2 transition-colors duration-100 cursor-pointer',
                 isSelected
-                  ? 'border-terracotta bg-surface'
-                  : 'border-hairline bg-paper/60 hover:bg-surface/65 hover:border-hairline-strong'
+                  ? 'border-l-terracotta bg-accent-soft'
+                  : 'border-l-transparent bg-surface-raised hover:bg-surface'
               )}
             >
               <div className="flex items-baseline justify-between gap-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="text-sm font-medium text-ink">{axis.label}</span>
                   {isRecommended ? (
-                    <span className="font-mono text-[10px] uppercase tracking-wider text-terracotta border border-terracotta/35 bg-terracotta/8 px-1.5 py-0.5 rounded-sm">
+                    <span className="font-mono text-[10px] uppercase tracking-wider text-terracotta bg-accent-soft px-1.5 py-0.5 rounded-[2px] font-medium">
                       Drill target
                     </span>
                   ) : null}
                   {matchingCount > 0 ? (
-                    <span className="font-mono text-[10px] text-muted tabular-nums">
+                    <span className="font-mono text-[10px] text-subtle tabular-nums">
                       {matchingCount} {matchingCount === 1 ? 'citation' : 'citations'}
                     </span>
                   ) : null}
@@ -109,7 +108,7 @@ export function RubricScorecard({
                 </span>
               </div>
 
-              <div className="mt-2 h-1.5 w-full overflow-hidden rounded-xs border border-hairline/70 bg-surface">
+              <div className="mt-2 h-1.5 w-full overflow-hidden rounded-[2px] bg-surface">
                 <div
                   className={cn('h-full transition-all duration-200', getBarTone(axis.score))}
                   style={{ width: `${Math.max(4, Math.min(100, axis.score))}%` }}
@@ -121,6 +120,6 @@ export function RubricScorecard({
           );
         })}
       </div>
-    </HairlinePanel>
+    </section>
   );
 }

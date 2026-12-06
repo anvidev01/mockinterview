@@ -9,7 +9,11 @@ import {
 } from '@/domains/interview/adapters/interviewDto.adapter';
 import { createLocalAdaptiveInterviewer } from '@/domains/interview/engine/adaptiveFollowUp';
 import { createLocalGapAnalyzer } from '@/domains/interview/engine/gapAnalyzer';
-import { createLocalRubricEvaluator } from '@/domains/interview/engine/rubricScorer';
+import {
+  createLocalRubricEvaluator,
+  evaluateRequirementCoverage,
+  getHireCalibration,
+} from '@/domains/interview/engine/rubricScorer';
 import { useInterviewSession } from '@/domains/interview/hooks/useInterviewSession';
 import { useMicroRetake, type SubmitRetakeResult } from '@/domains/interview/hooks/useMicroRetake';
 import { useSpeechDictation } from '@/domains/interview/hooks/useSpeechDictation';
@@ -129,8 +133,43 @@ describe('createLocalGapAnalyzer', () => {
     const underLeveragedThemes = matrix.items
       .filter((item) => item.category === 'under-leveraged-resume')
       .map((item) => item.resumeEvidence ?? '');
-    expect(underLeveragedThemes.some((line) => line.includes('2022–Present'))).toBe(false);
+    expect(underLeveragedThemes.some((line) => line.includes('2022-Present'))).toBe(false);
+    expect(underLeveragedThemes.some((line) => line.includes('Ledger & API Platform'))).toBe(false);
     expect(matrix.roadmap[1]?.prompt).not.toContain('Software Ledger API Platform');
+  });
+
+  it('produces clean theme labels without dangling connectors or trailing verbs and emits zero em-dashes', async () => {
+    const danglingEndings = /\b(and|or|with|to|for|of|in|on|via|such|as|implemented|built|designed|peak|distributed)$/i;
+
+    for (const preset of ROLE_PRESETS) {
+      expect(preset.resumeText).not.toContain('—');
+      expect(preset.jobDescriptionText).not.toContain('—');
+      expect(preset.heroSampleWeakAnswer).not.toContain('—');
+      expect(preset.heroSampleStrongAnswer).not.toContain('—');
+
+      const matrix = await gapAnalyzer.analyzeProfile({
+        presetId: preset.id,
+        roleTitle: preset.title,
+        seniority: preset.seniority,
+        roundType: preset.roundType,
+        resumeText: preset.resumeText,
+        jobDescriptionText: preset.jobDescriptionText,
+      });
+
+      for (const item of matrix.items) {
+        expect(item.skillOrTheme).not.toMatch(danglingEndings);
+        expect(item.skillOrTheme).not.toContain('—');
+        expect(item.jdRequirement).not.toContain('—');
+        expect(item.probeAngle).not.toContain('—');
+      }
+
+      for (const q of matrix.roadmap) {
+        expect(q.prompt).not.toContain('—');
+        expect(q.rationale).not.toContain('—');
+        expect(q.expectedMetricsHint).not.toContain('—');
+        expect(q.resumeAnchorSnippet).not.toContain('—');
+      }
+    }
   });
 });
 
@@ -278,6 +317,69 @@ describe('createLocalRubricEvaluator & computeRetakeDelta', () => {
     });
 
     expect(withFollowUp.overallScore).toBeGreaterThan(baseRubric.overallScore);
+  });
+
+  it('produces natural first-person rewrites without robotic templates or em-dashes across engine outputs', async () => {
+    const interviewer = createLocalAdaptiveInterviewer();
+
+    for (const preset of ROLE_PRESETS) {
+      const profile: CandidateProfile = {
+        presetId: preset.id,
+        roleTitle: preset.title,
+        seniority: preset.seniority,
+        roundType: preset.roundType,
+        resumeText: preset.resumeText,
+        jobDescriptionText: preset.jobDescriptionText,
+      };
+      const gapMatrix = await gapAnalyzer.analyzeProfile(profile);
+      const question = gapMatrix.roadmap[0]!;
+
+      const [followUp, rubric] = await Promise.all([
+        interviewer.generateFollowUp({
+          question,
+          answerText: preset.heroSampleWeakAnswer,
+          profile,
+          gapMatrix,
+        }),
+        evaluator.evaluateAnswer({
+          question,
+          answerText: preset.heroSampleWeakAnswer,
+          profile,
+          gapMatrix,
+        }),
+      ]);
+
+      expect(followUp.triggerReason).not.toContain('—');
+      expect(followUp.probeQuestion).not.toContain('—');
+      expect(rubric.strongerRewrite).not.toContain('—');
+      expect(rubric.strongerRewrite).not.toContain('Personal Action & Anchor');
+      expect(rubric.strongerRewrite).not.toContain('Context:');
+      expect(rubric.strongerRewrite).not.toContain('Trade-off & Result:');
+      expect(rubric.strongerRewrite).not.toContain('Drawing directly on my work');
+      expect(rubric.strongerRewrite).toMatch(/\bI\b/);
+      expect(rubric.retakeConstraintPrompt).not.toContain('—');
+
+      for (const ann of rubric.annotations) {
+        expect(ann.coachingNote).not.toContain('—');
+      }
+    }
+  });
+
+  it('evaluates live 4-step requirement coverage and hire calibration bands', () => {
+    const weakPreset = ROLE_PRESETS[0]!;
+    const weakCoverage = evaluateRequirementCoverage(weakPreset.heroSampleWeakAnswer);
+    const strongCoverage = evaluateRequirementCoverage(weakPreset.heroSampleStrongAnswer);
+
+    expect(weakCoverage.filter((s) => s.covered).length).toBeLessThan(
+      strongCoverage.filter((s) => s.covered).length
+    );
+    expect(strongCoverage.every((s) => s.covered)).toBe(true);
+
+    expect(getHireCalibration(88).label).toBe('Strong Hire');
+    expect(getHireCalibration(76).label).toBe('Hire');
+    expect(getHireCalibration(65).label).toBe('Leaning Hire');
+    expect(getHireCalibration(52).label).toBe('Leaning No Hire');
+    expect(getHireCalibration(35).label).toBe('No Hire');
   });
 });
 

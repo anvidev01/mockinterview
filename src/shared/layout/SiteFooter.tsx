@@ -2,14 +2,16 @@ import { Link } from 'react-router-dom';
 
 export function SiteFooter() {
   return (
-    <footer className="border-t border-hairline bg-surface/55 mt-20">
+    <footer className="border-t border-hairline bg-surface mt-20">
       <div className="mx-auto max-w-6xl px-4 py-12 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-8 md:grid-cols-12">
           <div className="md:col-span-6 space-y-3">
             <div className="flex items-baseline gap-3">
-              <span className="font-display text-2xl text-ink">Mocklingo</span>
-              <span className="font-mono text-[11px] uppercase tracking-wider text-muted">
-                Editorial Rehearsal &amp; Gap Studio
+              <span className="font-display font-bold text-xl tracking-[-0.03em] text-ink">
+                Mocklingo
+              </span>
+              <span className="font-mono text-[11px] uppercase tracking-wider text-subtle">
+                Resume &amp; JD Interview Studio
               </span>
             </div>
             <p className="max-w-md text-sm leading-relaxed text-muted">
@@ -17,13 +19,14 @@ export function SiteFooter() {
               description. No live-call cheating copilots, no auto-renew billing traps, and no
               opaque scores.
             </p>
-            <p className="font-mono text-xs text-muted">
-              Mode: Client-side simulation studio (browser storage only; Phase 2 API boundary active).
+            <p className="font-mono text-xs text-subtle">
+              Runs locally in your browser with zero login wall. Practice notes remain on your
+              device.
             </p>
           </div>
 
           <div className="md:col-span-3 space-y-2">
-            <h2 className="font-mono text-[11px] uppercase tracking-wider text-muted">Studio</h2>
+            <h2 className="font-mono text-[11px] uppercase tracking-wider text-subtle">Studio</h2>
             <ul className="space-y-1.5 text-sm">
               <li>
                 <Link to="/" className="text-ink hover:text-terracotta transition-colors">
@@ -49,7 +52,7 @@ export function SiteFooter() {
           </div>
 
           <div className="md:col-span-3 space-y-2">
-            <h2 className="font-mono text-[11px] uppercase tracking-wider text-muted">
+            <h2 className="font-mono text-[11px] uppercase tracking-wider text-subtle">
               Methodology &amp; Trust
             </h2>
             <ul className="space-y-1.5 text-sm">
@@ -72,9 +75,9 @@ export function SiteFooter() {
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-t border-hairline pt-6 text-xs text-muted">
-          <span>Mocklingo Studio — Deliberate Interview Practice</span>
-          <span className="font-mono">WCAG AA Warm Paper Palette • Zero-Login Tryout</span>
+        <div className="mt-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-t border-hairline pt-6 text-xs text-subtle">
+          <span>Mocklingo Studio: Deliberate Interview Practice</span>
+          <span className="font-mono">Zero-login rehearsal • Cited 5-axis calibration</span>
         </div>
       </div>
     </footer>

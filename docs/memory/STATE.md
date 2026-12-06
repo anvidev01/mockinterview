@@ -1,16 +1,16 @@
 # Project State & Milestone Tracker (`STATE.md`)
 
 ## Current Phase
-- **Active Phase**: Rebuild Phase 1 Complete -> Transitioning to Rebuild Phase 2 (Isolated Swarm Rebuild)
-- **Website Build Status**: Baseline deployed at `https://mocklingo.vercel.app`; forensic audit, startup teardown, and anti-slop spec complete (`DEC-007`–`DEC-009`)
-- **Overall Verification Status**: Phase 0 (`GEMINI.md`) synced; Phase 1 (`@auditor`, `@market-researcher`, `@design-architect`) logged in `RESEARCH_AND_ARCH.md` & `DECISIONS.md`
+- **Active Phase**: Rebuild Phase 2 Complete -> Transitioning to Phase 3 End-to-End Verification (`/browser`)
+- **Website Build Status**: Anti-slop rebuild integrated across 29 files (`Bricolage Grotesque` + WCAG AA tokens, flattened hairline ledgers, Hero Custom Resume+JD stage, 4-step Requirement Coverage Bar, Hire Calibration Verdicts, natural first-person rewrites)
+- **Overall Verification Status**: `tsc --noEmit` (0 errors), `eslint .` (0 errors, 0 warnings), `vitest run` (15/15 pass), `vite build` (pass, 942ms), 0 banned AI-slop patterns
 
 ## Completed Milestones
-- [x] **Phase 0**: Inspected Git repository (`main`, `origin` `https://github.com/anvidev01/mockinterview.git`), created `GEMINI.md` and `docs/memory/` (`7ac4c16`)
-- [x] **Phase 1**: Executed parallel live web research via `run_workflow` (`Researcher A`, `Researcher B`, `Researcher C`) and logged `DEC-002`–`DEC-006` (`d9f8ede`)
-- [x] **Phase 2**: Built complete Mocklingo Editorial Interview Rehearsal & Gap Studio website via parallel Swarm workers (`ea53caf`)
-- [x] **Phase 3**: Verified build, lint, unit tests, and live desktop/mobile browser flows via `browser` subagent
-- [x] **Phase 4**: Executed targeted polish loop, passed adversarial rating at **9.15 / 10** (`f2c8363`), and configured SPA routing + deployed live to Vercel (`36d22ff`)
+- [x] **Phase 0**: Inspected Git repository (`main`, `origin` `https://github.com/anvidev01/mockinterview.git`), created `GEMINI.md` and `docs/memory/` (`7ac4c16`, synced in `fbceaed`)
+- [x] **Phase 1**: Executed parallel live web research via `run_workflow` + Swarm (`@auditor`, `@market-researcher`, `@design-architect`) and logged `DEC-002`–`DEC-009` (`d9f8ede`, `fbceaed`)
+- [x] **Phase 2 (Rebuild)**: Stripped all audited AI-slop giveaways and rebuilt website in isolated `share` workspaces (`@ui-builder` 15 files, `@interactive-builder` 14 files)
+  - Removed: `30+` em-dash (`—`) hits, `Instrument Serif` thin italic-word headings, `--color-ochre` contrast failures (`3.5:1`), nested cards-inside-cards, `"Interactive Studio"` navbar badge, generic SaaS comparison copy, meta-developer footer jargon, and robotic rewrite templates.
+  - Added: `Bricolage Grotesque` + `#FAF9F6`/`#141413`/`#A8381B` WCAG AA tokens, asymmetric 5-band `HomePage`, inline Custom Resume+JD mode in `HeroMicroSimulator`, 4-step Requirement Coverage Bar, Hire Calibration scale (`Strong Hire` to `No Hire`), and flattened `divide-y` ledgers across `/workbench`, `/session`, `/debrief`, and `/charter`.
 
 ## Verification Log
 - `7ac4c16`: Phase 0 governance & decision tracking files committed cleanly on `main`.
@@ -39,6 +39,14 @@
 - `f2c8363` — `style(polish): resolve browser verification findings and pass 9.15/10 audit`
 - `673b70e` — `chore(gov): ignore TypeScript tsbuildinfo artifact`
 - `36d22ff` — `chore(deploy): add vercel.json SPA rewrite for client routing`
+- `636e80e` — `docs(state): record Vercel production deployment on main`
+- `fbceaed` — `docs(audit): record anti-slop forensic audit, startup research, and DEC-007..009`
+
+### Rebuild Phase 2 Verification
+- `npm run typecheck` (`tsc --noEmit`): passed (0 errors).
+- `npm run lint` (`eslint .`): passed (0 errors, 0 warnings).
+- `npm run test` (`vitest run`): passed (15/15 tests in `tests/unit/interviewEngine.test.ts`).
+- `npm run build` (`tsc -b && vite build`): passed (`dist/assets/index-Bd_GKomy.css` 37.56 kB, `index-gvIxvfiG.js` 472.42 kB, 942ms).
 
 ## Deployment
 - **Vercel Project**: `mocklingo` (`prj_ycOHLfIga5zrpUqiVGD3ktzv8oTw`, team `team_bBHaw5WketvnuFN0mHdoOhfT`)

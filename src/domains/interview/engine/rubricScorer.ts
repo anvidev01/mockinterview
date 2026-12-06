@@ -88,11 +88,46 @@ function buildConstraintPrompt(
     case 'star-structure':
       return `Re-answer in 4 crisp sentences (Context -> Personal Action -> Trade-off -> Measured Result), anchored to: "${resumeAnchorSnippet}".`;
     case 'conciseness':
-      return `Tighten your answer to 90–140 words in under 90 seconds: drop filler words ("basically", "kind of") and open directly with the bottleneck and your personal fix.`;
+      return `Tighten your answer to 90-140 words in under 90 seconds: drop filler words ("basically", "kind of") and open directly with the bottleneck and your personal fix.`;
     case 'relevance':
     default:
       return `Re-answer in under 90 seconds: tie your work directly to the target role requirement and ${metricCue}.`;
   }
+}
+
+function lowercaseLeadingWord(text: string): string {
+  const firstWord = text.split(/\s+/)[0] ?? '';
+  if (!firstWord) return text;
+  // Preserve acronyms (SQL, AWS, CUPED) and proper tools (PgBouncer, Redis, Amplitude).
+  if (firstWord === firstWord.toUpperCase() || /[A-Z].*[A-Z]/.test(firstWord)) {
+    return text;
+  }
+  return text.charAt(0).toLowerCase() + text.slice(1);
+}
+
+function normalizeAnchorAction(anchorClause: string): string {
+  const cleaned = anchorClause
+    .replace(/^\s*[-*•]+\s*/, '')
+    .replace(/\.+$/, '')
+    .trim();
+  if (!cleaned) {
+    return 'I isolated the root cause myself and shipped a targeted fix.';
+  }
+
+  const startsWithPastAction =
+    /^(redesigned|built|diagnosed|mentored|scaled|partnered|analyzed|evaluated|created|wrote|led|migrated|implemented|refactored|optimized|automated|launched|audited|reduced|cut|drove)\b/i.test(
+      cleaned
+    );
+
+  if (startsWithPastAction) {
+    return `To fix the bottleneck directly, I ${lowercaseLeadingWord(cleaned)}.`;
+  }
+
+  if (/^i\s+/i.test(cleaned)) {
+    return `${cleaned}.`;
+  }
+
+  return `Drawing on my hands-on work with ${lowercaseLeadingWord(cleaned)}, I diagnosed the bottleneck myself and owned the fix end to end.`;
 }
 
 function buildStrongerRewrite(params: {
@@ -102,36 +137,112 @@ function buildStrongerRewrite(params: {
   roleTitle: string;
   expectedMetricsHint: string;
 }): string {
-  const { answerText, resumeAnchorSnippet, missedMetrics, roleTitle, expectedMetricsHint } = params;
+  const { answerText, resumeAnchorSnippet, missedMetrics, roleTitle } = params;
   const sentences = splitSentences(answerText);
   const rawFirst = sentences[0] ?? '';
   const hasWeakFillerOpener =
     !rawFirst ||
     rawFirst.split(/\s+/).length < 6 ||
-    /\b(basically|kind of|sort of|stuff|things|i guess|our team talked)\b/i.test(rawFirst);
+    /\b(basically|kind of|sort of|stuff|things|i guess|our team talked|a lot)\b/i.test(rawFirst);
 
-  const contextSentence = hasWeakFillerOpener
-    ? `Context: In my ${roleTitle} work, I identified a core bottleneck holding back key role metrics and took direct ownership of the fix.`
-    : `Context: ${rawFirst.replace(/^(we|our team)\s+/i, 'When I stepped into this problem, ')}`;
+  let situationSentence: string;
+  if (hasWeakFillerOpener) {
+    situationSentence = `In my ${roleTitle || 'previous'} role, a core production bottleneck was holding back key reliability and conversion targets, so I stepped in to own the diagnosis.`;
+  } else {
+    const cleanedOpener = rawFirst
+      .replace(/^(at my last company|in my current role|at our company),?\s*/i, '')
+      .replace(/^(we|our team)\s+/i, 'when I stepped into the project, I saw that we ')
+      .replace(/\.+$/, '')
+      .trim();
+    const capitalized = cleanedOpener.charAt(0).toUpperCase() + cleanedOpener.slice(1);
+    situationSentence = `${capitalized}.`;
+  }
 
-  const anchorClause = resumeAnchorSnippet.replace(/^\s*[-*•]+\s*/, '').trim();
+  const actionSentence = normalizeAnchorAction(resumeAnchorSnippet);
+
   const isProductOrAnalytics = /\b(product|growth|pm|analyst|analytics|marketing|design)\b/i.test(
     roleTitle
   );
-  const tradeoffClause = isProductOrAnalytics
-    ? 'I weighed competing roadmap and customer-segment trade-offs rather than shipping an unmeasured compromise'
-    : 'I accepted a deliberate architecture and scope trade-off to safeguard system reliability';
+  const anchorLower = resumeAnchorSnippet.toLowerCase();
+  const unembeddedMetrics = missedMetrics
+    .filter((metric) => !anchorLower.includes(metric.toLowerCase()))
+    .slice(0, 2);
 
-  const metricCue =
-    missedMetrics.length > 0
-      ? `measurable gains (${missedMetrics.slice(0, 2).join(', ')})`
-      : `verified before-and-after metrics (${expectedMetricsHint.toLowerCase()})`;
+  const metricOutcome =
+    unembeddedMetrics.length > 0
+      ? `delivering verified gains of ${unembeddedMetrics.join(' and ')}`
+      : 'verifying the before-and-after impact directly in production';
+
+  const tradeoffSentence = isProductOrAnalytics
+    ? `Rather than shipping a broad, unmeasured change, I prioritized the highest-leverage funnel trade-off and accepted slower rollout on secondary paths, ${metricOutcome}.`
+    : `Instead of adding brittle complexity, I accepted a deliberate operational trade-off with clear fallback safeguards, ${metricOutcome}.`;
+
+  return `${situationSentence} ${actionSentence} ${tradeoffSentence}`;
+}
+
+export interface RequirementCoverageStep {
+  id: 'context' | 'mechanics' | 'tradeoffs' | 'result';
+  label: 'Context' | 'Mechanics' | 'Trade-offs' | 'Quantified Result';
+  covered: boolean;
+}
+
+export interface HireCalibration {
+  label: 'Strong Hire' | 'Hire' | 'Leaning Hire' | 'Leaning No Hire' | 'No Hire';
+  tone: 'forest' | 'amber' | 'crimson';
+}
+
+export function evaluateRequirementCoverage(
+  answerText: string,
+  followUpAnswerText?: string
+): RequirementCoverageStep[] {
+  const combined = followUpAnswerText?.trim()
+    ? `${answerText.trim()}\n${followUpAnswerText.trim()}`
+    : answerText.trim();
+  const wordCount = countWords(combined);
+  const sentences = splitSentences(combined);
 
   return [
-    contextSentence,
-    `Personal Action & Anchor: Drawing directly on my work—"${anchorClause}"—I isolated the root cause myself and drove the targeted intervention.`,
-    `Trade-off & Result: ${tradeoffClause}, delivering ${metricCue} that directly support the ${roleTitle} bar.`,
-  ].join(' ');
+    {
+      id: 'context',
+      label: 'Context',
+      covered:
+        wordCount >= 12 &&
+        (countMatches(combined, SITUATION_MARKERS) > 0 || sentences.length >= 2),
+    },
+    {
+      id: 'mechanics',
+      label: 'Mechanics',
+      covered:
+        countMatches(combined, FIRST_PERSON_I) > 0 &&
+        countMatches(combined, ACTION_VERBS) > 0,
+    },
+    {
+      id: 'tradeoffs',
+      label: 'Trade-offs',
+      covered: countMatches(combined, TRADEOFF_MARKERS) > 0,
+    },
+    {
+      id: 'result',
+      label: 'Quantified Result',
+      covered: extractMetricsFromText(combined).length > 0,
+    },
+  ];
+}
+
+export function getHireCalibration(score: number): HireCalibration {
+  if (score >= 85) {
+    return { label: 'Strong Hire', tone: 'forest' };
+  }
+  if (score >= 74) {
+    return { label: 'Hire', tone: 'forest' };
+  }
+  if (score >= 62) {
+    return { label: 'Leaning Hire', tone: 'amber' };
+  }
+  if (score >= 48) {
+    return { label: 'Leaning No Hire', tone: 'crimson' };
+  }
+  return { label: 'No Hire', tone: 'crimson' };
 }
 
 export function createLocalRubricEvaluator(): IRubricEvaluatorService {
@@ -329,7 +440,7 @@ export function createLocalRubricEvaluator(): IRubricEvaluatorService {
             excerpt: sentence,
             coachingNote:
               sentenceFillers >= 2
-                ? 'Hedge/filler phrasing ("basically", "nice", "a lot") weakens executive signal—replace with exact action and delta.'
+                ? 'Hedge/filler phrasing ("basically", "nice", "a lot") weakens executive signal. Replace with exact action and delta.'
                 : `Long ${sentenceWords}-word sentence; split context from outcome so the result lands cleanly.`,
             axisId: 'conciseness',
           });
@@ -357,7 +468,7 @@ export function createLocalRubricEvaluator(): IRubricEvaluatorService {
             sentenceIndex: idx,
             excerpt: sentence,
             coachingNote:
-              'Collective "we" leaves your individual contribution ambiguous—clarify what you personally decided or built.',
+              'Collective "we" leaves your individual contribution ambiguous. Clarify what you personally decided or built.',
             axisId: 'tradeoffs',
           });
         }
@@ -372,7 +483,7 @@ export function createLocalRubricEvaluator(): IRubricEvaluatorService {
           label: 'Forgot Resume Metric',
           sentenceIndex: targetIndex,
           excerpt: primarySentences[targetIndex] ?? primaryTrimmed,
-          coachingNote: `Your resume includes ${unmentionedResumeMetrics.slice(0, 2).join(' and ')}—weave that verified outcome in here.`,
+          coachingNote: `Your resume includes ${unmentionedResumeMetrics.slice(0, 2).join(' and ')}. Weave that verified outcome into your answer.`,
           axisId: 'evidence-metrics',
         });
       }

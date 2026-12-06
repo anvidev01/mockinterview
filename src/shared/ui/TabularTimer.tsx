@@ -17,12 +17,12 @@ export function TabularTimer({ seconds, countdownFrom, label, className }: Tabul
   return (
     <div
       className={cn(
-        'inline-flex items-center gap-2 border border-hairline bg-surface px-2.5 py-1 rounded-sm font-mono text-xs tabular-nums text-ink',
+        'inline-flex items-center gap-2 border border-hairline-strong bg-surface px-2.5 py-1 rounded-[4px] font-mono text-xs tabular-nums text-ink',
         className
       )}
       aria-label={label ? `${label}: ${formatted}` : `Timer ${formatted}`}
     >
-      {label ? <span className="text-muted uppercase tracking-wider text-[10px]">{label}</span> : null}
+      {label ? <span className="text-subtle uppercase tracking-wider text-[10px]">{label}</span> : null}
       <span className="font-semibold">{formatted}</span>
     </div>
   );

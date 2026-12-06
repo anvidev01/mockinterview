@@ -4,10 +4,32 @@ import { ArrowRight } from 'lucide-react';
 import type { CitationTagKind } from '@/domains/interview/types/interview.types';
 import { HeroMicroSimulator } from '@/features/hero-preview/HeroMicroSimulator';
 import { PageShell } from '@/shared/layout/PageShell';
-import { HairlinePanel } from '@/shared/ui/HairlinePanel';
 import { ScoreBadge } from '@/shared/ui/ScoreBadge';
 import { TranscriptTag } from '@/shared/ui/TranscriptTag';
 import { cn } from '@/shared/ui/cn';
+
+const SPEC_RAIL_ITEMS = [
+  {
+    code: '01',
+    title: 'Gap Extraction',
+    detail: 'Compares resume bullets against JD requirements before round one begins.',
+  },
+  {
+    code: '02',
+    title: 'Adaptive Probing',
+    detail: 'Pushes back immediately on vague "we" framing, missing metrics, and unverified claims.',
+  },
+  {
+    code: '03',
+    title: 'Cited 5-Axis Rubric',
+    detail: 'Binds every score deduction to a transcript sentence and your resume evidence.',
+  },
+  {
+    code: '04',
+    title: '90s Micro-Retake',
+    detail: 'Isolates your weakest dimension under one constraint and logs Attempt 1 vs. 2 deltas.',
+  },
+] as const;
 
 interface GapAnatomyExample {
   id: string;
@@ -24,8 +46,8 @@ const GAP_ANATOMY_EXAMPLES: GapAnatomyExample[] = [
   {
     id: 'missing-jd',
     label: 'Missing JD Proof',
-    classification: 'Missing JD Requirement',
-    classificationTone: 'border-crimson/35 bg-crimson/8 text-crimson',
+    classification: 'Missing JD Proof',
+    classificationTone: 'border-crimson/35 bg-crimson-soft text-crimson',
     jdLine:
       'Architect multi-region active-active failover across AWS regions to maintain availability during regional outages.',
     resumeLine: null,
@@ -36,15 +58,15 @@ const GAP_ANATOMY_EXAMPLES: GapAnatomyExample[] = [
   },
   {
     id: 'under-leveraged',
-    label: 'Under-Leveraged Resume Metric',
-    classification: 'Under-Leveraged Resume Bullet',
-    classificationTone: 'border-terracotta/35 bg-terracotta/8 text-terracotta',
+    label: 'Under-Leveraged Metric',
+    classification: 'Under-Leveraged Metric',
+    classificationTone: 'border-amber/35 bg-amber-soft text-amber',
     jdLine:
       'Design fault-tolerant, idempotent payment APIs handling >15,000 req/s with strict p99 latency budgets under 120ms.',
     resumeLine:
       'Redesigned the checkout idempotency layer using Redis Lua scripts and PostgreSQL advisory locks, cutting p99 API latency from 420ms to 85ms at 18,000 req/s.',
     resultingProbe:
-      'Walk me through the architecture behind your 420ms-to-85ms p99 latency drop at 18,000 req/s—and what failure mode you accepted when pairing Redis Lua checks with PostgreSQL advisory locks.',
+      'Walk me through the architecture behind your 420ms to 85ms p99 latency drop at 18,000 req/s, and what failure mode you accepted when pairing Redis Lua checks with PostgreSQL advisory locks.',
     whySelected:
       'Candidates frequently summarize strong resume lines into vague generalities ("we added caching") and leave their best proof unstated.',
   },
@@ -96,7 +118,7 @@ const RUBRIC_EXPLORER_ITEMS: RubricExplorerItem[] = [
     axisName: 'Relevance to Resume & JD',
     axisScore: 56,
     coachingNote:
-      'Your resume documents $2.4M/day settlement volume at 99.98% SLA and zero double-charges—yet this answer omitted both scale anchors.',
+      'Your resume documents $2.4M/day settlement volume at 99.98% SLA and zero double-charges, yet this answer omitted both scale anchors.',
     rewriteSuggestion:
       'On our SQS reconciliation pipeline processing $2.4M/day, I enforced idempotent ledger commits that held a 99.98% SLA with zero double-charges.',
   },
@@ -123,26 +145,26 @@ const RETAKE_AXIS_DELTAS = [
   { label: 'Conciseness', before: 64, after: 80, delta: 16 },
 ];
 
-const TRANSPARENCY_ROWS = [
+const CALIBRATION_SPEC_ROWS = [
   {
-    dimension: 'Practice Stance',
-    mocklingo: 'Pre-interview rehearsal studio. Built to sharpen recall before the call.',
-    industryTrap: 'Live-call "invisible copilot" overlays that encourage reading scripts mid-interview.',
+    dimension: 'Question Sourcing',
+    mocklingo: 'Extracts discrepancies directly between your resume bullets and target JD lines.',
+    generic: 'Pulls static, uncalibrated prompts from generic role question banks.',
   },
   {
-    dimension: 'Score Explainability',
-    mocklingo: '5-axis rubric with clickable sentence citations and missed-resume-metric alerts.',
-    industryTrap: 'Opaque 0–100 score badges with generic encouragement and zero transcript anchors.',
+    dimension: 'Follow-Up Depth',
+    mocklingo: 'Detects missing metrics, passive "we" ownership, and omitted trade-offs in real time.',
+    generic: 'Moves linearly to the next canned question regardless of answer quality.',
   },
   {
-    dimension: 'Pricing & Access',
-    mocklingo: 'Browser-native preview with zero login wall and zero hidden auto-renew contracts.',
-    industryTrap: 'Credit-card gates before your first test or rigid subscription traps.',
+    dimension: 'Rubric & Verdict',
+    mocklingo: '5-axis cited scores mapped to Strong Hire through No Hire committee calibration.',
+    generic: 'Black-box numeric percentages with generic encouragement and zero sentence links.',
   },
   {
-    dimension: 'Data Handling',
-    mocklingo: 'Runs locally in browser storage during Phase 1; opt-in server sync clearly separated.',
-    industryTrap: 'Silent retention of candidate video, voice recordings, and resume PDFs.',
+    dimension: 'Practice Ethics & Privacy',
+    mocklingo: 'Pre-interview browser-local studio. Zero live-call copilot overlays or card traps.',
+    generic: 'Stealth meeting overlays, silent recording retention, or rigid auto-renew billing.',
   },
 ];
 
@@ -164,199 +186,201 @@ export function HomePage() {
 
   return (
     <PageShell>
-      {/* 1. Asymmetric 7/5 Hero Split */}
-      <section className="border-b border-hairline bg-paper">
-        <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-14 lg:px-8 lg:py-16">
-          <div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-10 lg:items-start">
-            {/* Left 7 Columns: Editorial Thesis + CTAs + Candid Trust Strip */}
-            <div className="lg:col-span-7 space-y-7 pt-1">
+      {/* Band 1: Product-First 5/7 Hero */}
+      <section className="bg-paper pt-8 pb-12 sm:pt-10 sm:pb-14">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10 lg:items-start">
+            <div className="lg:col-span-5 space-y-6 pt-1">
               <div className="space-y-4">
-                <p className="font-mono text-[11px] uppercase tracking-wider text-terracotta">
+                <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-terracotta">
                   Resume + Target JD Interview Studio
                 </p>
 
-                <h1 className="font-display text-4xl sm:text-5xl lg:text-[56px] tracking-tight text-ink leading-[1.04]">
-                  Rehearse the exact follow-ups your{' '}
-                  <span className="italic text-terracotta">resume</span> and{' '}
-                  <span className="italic">job description</span> invite.
+                <h1 className="font-display font-bold text-[2.25rem] sm:text-[2.75rem] lg:text-[3.1rem] tracking-[-0.035em] text-ink leading-[1.03]">
+                  Rehearse the exact follow-ups your resume and job description invite.
                 </h1>
 
-                <p className="max-w-xl text-base sm:text-[17px] leading-relaxed text-muted">
-                  Generic question banks miss what hiring panels actually press on. Mocklingo reads
-                  your resume alongside your target role, surfaces missing proof and omitted metrics,
-                  and grades your answers with sentence-level citations.
+                <p className="text-[15px] sm:text-base leading-relaxed text-muted">
+                  Mocklingo compares your resume against your target role to isolate missing proof
+                  and omitted metrics before the interview. Practice your answers against pointed
+                  follow-ups with sentence-level rubric citations.
                 </p>
               </div>
 
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
                 <Link
                   to="/workbench"
-                  className="inline-flex h-11 items-center justify-center gap-2 rounded-sm bg-terracotta px-5 text-sm font-medium text-paper hover:bg-terracotta-hover transition-colors"
+                  className="inline-flex h-11 items-center justify-center gap-2 rounded-[4px] bg-terracotta px-5 text-sm font-medium text-paper hover:bg-terracotta-hover transition-colors"
                 >
                   <span>Open Resume + JD Workbench</span>
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
                 <Link
                   to="/session"
-                  className="inline-flex h-11 items-center justify-center gap-2 rounded-sm border border-hairline-strong bg-surface px-5 text-sm font-medium text-ink hover:bg-hairline/55 transition-colors"
+                  className="inline-flex h-11 items-center justify-center gap-2 rounded-[4px] border border-hairline-strong bg-surface-raised px-5 text-sm font-medium text-ink hover:bg-surface transition-colors"
                 >
                   <span>Start 3-question session</span>
                 </Link>
               </div>
 
-              {/* Candid Trust Strip */}
-              <p className="font-mono text-xs text-muted border-y border-hairline py-3">
-                Pre-interview rehearsal only • Zero auto-renew traps • Browser-native preview
+              <p className="font-mono text-[11px] text-subtle border-t border-hairline pt-3">
+                Pre-interview rehearsal only • Zero login wall • Local browser storage
               </p>
-
-              {/* Editorial Mechanism Index (Non-Icon-Card Hairline Ledger) */}
-              <dl className="grid grid-cols-1 gap-5 sm:grid-cols-3 pt-1">
-                <div className="space-y-1 border-l border-hairline-strong pl-3.5">
-                  <dt className="font-mono text-[11px] uppercase tracking-wider text-ink">
-                    01 · Gap Matrix
-                  </dt>
-                  <dd className="text-xs leading-relaxed text-muted">
-                    Separates matched evidence from missing JD requirements and under-used bullets.
-                  </dd>
-                </div>
-                <div className="space-y-1 border-l border-hairline-strong pl-3.5">
-                  <dt className="font-mono text-[11px] uppercase tracking-wider text-ink">
-                    02 · Cited Grading
-                  </dt>
-                  <dd className="text-xs leading-relaxed text-muted">
-                    Tags vague &ldquo;we&rdquo; framing, missing metrics, and forgotten resume numbers inline.
-                  </dd>
-                </div>
-                <div className="space-y-1 border-l border-hairline-strong pl-3.5">
-                  <dt className="font-mono text-[11px] uppercase tracking-wider text-ink">
-                    03 · 90s Retake
-                  </dt>
-                  <dd className="text-xs leading-relaxed text-muted">
-                    Re-drill only your weakest axis under a single constraint and measure the delta.
-                  </dd>
-                </div>
-              </dl>
             </div>
 
-            {/* Right 5 Columns: Live 30-Second Hero Micro-Simulation */}
-            <div className="lg:col-span-5">
+            <div className="lg:col-span-7">
               <HeroMicroSimulator />
             </div>
           </div>
         </div>
       </section>
 
-      {/* 2. Below Fold — Section A: Gap-to-Probe Anatomy (5/7 Asymmetric Split) */}
-      <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-16 lg:px-8 border-b border-hairline">
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10 lg:items-start">
-          <div className="lg:col-span-5 space-y-4">
-            <span className="font-mono text-[11px] uppercase tracking-wider text-terracotta">
-              Anatomy 01 · Gap-to-Probe Mapping
-            </span>
-            <h2 className="font-display text-3xl sm:text-4xl tracking-tight text-ink leading-[1.08]">
-              Every question traces back to a real line in your material.
-            </h2>
-            <p className="text-sm sm:text-[15px] leading-relaxed text-muted">
-              Interviewers rarely read off random trivia lists. They look at two documents side by
-              side: where your resume stops short of the job description, and where your strongest
-              accomplishments need deeper cross-examination.
-            </p>
-            <div className="flex flex-wrap gap-2 pt-2">
-              {GAP_ANATOMY_EXAMPLES.map((example) => {
-                const active = example.id === activeGapExample.id;
-                return (
-                  <button
-                    key={example.id}
-                    type="button"
-                    onClick={() => setSelectedGapExampleId(example.id)}
-                    className={cn(
-                      'rounded-sm border px-3 py-1.5 font-mono text-xs transition-colors cursor-pointer',
-                      active
-                        ? 'border-ink bg-ink text-paper'
-                        : 'border-hairline-strong bg-surface text-ink hover:bg-hairline/55'
-                    )}
-                  >
-                    {example.label}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="lg:col-span-7">
-            <HairlinePanel tone="raised" className="space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline pb-3">
-                <span
-                  className={cn(
-                    'inline-flex items-center rounded-sm border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider',
-                    activeGapExample.classificationTone
-                  )}
-                >
-                  {activeGapExample.classification}
-                </span>
-                <span className="font-mono text-[11px] text-muted">
-                  Senior Backend Engineer preset
-                </span>
-              </div>
-
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div className="rounded-sm border border-hairline bg-paper p-3.5 space-y-1.5">
-                  <span className="font-mono text-[10px] uppercase tracking-wider text-muted">
-                    Target Job Description Line
+      {/* Band 2: Full-Bleed 4-Column Architectural Spec Rail */}
+      <section
+        aria-label="Interview rehearsal workflow stages"
+        className="bg-surface border-y border-hairline py-6"
+      >
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-4 lg:gap-0 lg:divide-x lg:divide-hairline">
+            {SPEC_RAIL_ITEMS.map((item, index) => (
+              <div
+                key={item.code}
+                className={cn(
+                  'space-y-1.5',
+                  index > 0 && 'lg:pl-6',
+                  index < SPEC_RAIL_ITEMS.length - 1 && 'lg:pr-6'
+                )}
+              >
+                <div className="flex items-baseline gap-2">
+                  <span className="font-mono text-[11px] tabular-nums text-terracotta font-medium">
+                    {item.code}
                   </span>
-                  <p className="text-xs leading-relaxed text-ink">
-                    {activeGapExample.jdLine}
-                  </p>
+                  <h2 className="font-display font-semibold text-[15px] tracking-[-0.015em] text-ink">
+                    {item.title}
+                  </h2>
                 </div>
-
-                <div className="rounded-sm border border-hairline bg-paper p-3.5 space-y-1.5">
-                  <span className="font-mono text-[10px] uppercase tracking-wider text-muted">
-                    Resume Evidence Matched
-                  </span>
-                  {activeGapExample.resumeLine ? (
-                    <p className="text-xs leading-relaxed text-ink">
-                      &ldquo;{activeGapExample.resumeLine}&rdquo;
-                    </p>
-                  ) : (
-                    <p className="text-xs italic text-crimson">
-                      No multi-region failover or active-active architecture found in resume text.
-                    </p>
-                  )}
-                </div>
+                <p className="text-xs leading-relaxed text-muted">{item.detail}</p>
               </div>
-
-              <div className="rounded-sm border-l-2 border-terracotta bg-surface/70 px-4 py-3 space-y-1.5">
-                <span className="font-mono text-[10px] uppercase tracking-wider text-terracotta">
-                  Generated Interview Prompt
-                </span>
-                <p className="font-editorial text-[17px] leading-snug text-ink">
-                  &ldquo;{activeGapExample.resultingProbe}&rdquo;
-                </p>
-                <p className="text-xs text-muted pt-1">{activeGapExample.whySelected}</p>
-              </div>
-            </HairlinePanel>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* 3. Below Fold — Section B: Interactive Cited Rubric Explorer (7/5 Asymmetric Split) */}
-      <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-16 lg:px-8 border-b border-hairline">
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10 lg:items-start">
-          {/* Left 7 Cols: Annotated Transcript Excerpt */}
-          <div className="lg:col-span-7 space-y-4">
-            <div className="space-y-2">
-              <span className="font-mono text-[11px] uppercase tracking-wider text-terracotta">
-                Anatomy 02 · Interactive Cited Rubric
+      {/* Band 3: Gap-to-Probe Anatomy (5/7 Split, Single Flat Frame) */}
+      <section className="bg-paper py-16">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10 lg:items-start">
+            <div className="lg:col-span-5 space-y-4">
+              <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-terracotta">
+                Gap-to-Probe Anatomy
               </span>
-              <h2 className="font-display text-3xl sm:text-4xl tracking-tight text-ink leading-[1.08]">
-                No black-box scores—inspect the exact sentence that moved the grade.
+              <h2 className="font-display font-semibold text-3xl sm:text-[2.15rem] tracking-[-0.025em] text-ink leading-[1.1]">
+                Every question traces back to a real line in your material.
               </h2>
+              <p className="text-sm sm:text-[15px] leading-relaxed text-muted">
+                Interviewers compare two documents side by side: where your resume stops short of
+                the job description, and where your strongest metrics require cross-examination.
+              </p>
+
+              <div className="flex flex-wrap gap-2 pt-2" role="tablist" aria-label="Gap probe examples">
+                {GAP_ANATOMY_EXAMPLES.map((example) => {
+                  const active = example.id === activeGapExample.id;
+                  return (
+                    <button
+                      key={example.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => setSelectedGapExampleId(example.id)}
+                      className={cn(
+                        'rounded-[4px] border px-3 py-1.5 font-mono text-xs transition-colors cursor-pointer',
+                        active
+                          ? 'border-ink bg-ink text-paper'
+                          : 'border-hairline-strong bg-surface-raised text-ink hover:bg-surface'
+                      )}
+                    >
+                      {example.label}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
 
-            <HairlinePanel tone="raised" className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-hairline pb-3">
-                <span className="font-mono text-[11px] uppercase tracking-wider text-muted">
-                  Click any citation tag or sentence below
+            <div className="lg:col-span-7">
+              <div className="border border-hairline bg-surface-raised rounded-[4px] divide-y divide-hairline overflow-hidden">
+                <div className="flex flex-wrap items-center justify-between gap-2 bg-surface px-4 py-3 sm:px-5">
+                  <span
+                    className={cn(
+                      'inline-flex items-center rounded-[2px] border px-2 py-0.5 font-mono text-[11px] uppercase tracking-wider',
+                      activeGapExample.classificationTone
+                    )}
+                  >
+                    {activeGapExample.classification}
+                  </span>
+                  <span className="font-mono text-[11px] text-subtle">
+                    Senior Backend Engineer preset
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 divide-y divide-hairline sm:grid-cols-2 sm:divide-y-0 sm:divide-x">
+                  <div className="p-4 sm:p-5 space-y-1.5">
+                    <span className="block font-mono text-[10px] uppercase tracking-[0.08em] text-subtle">
+                      Target Job Description Line
+                    </span>
+                    <p className="text-xs sm:text-[13px] leading-relaxed text-ink">
+                      {activeGapExample.jdLine}
+                    </p>
+                  </div>
+
+                  <div className="p-4 sm:p-5 space-y-1.5">
+                    <span className="block font-mono text-[10px] uppercase tracking-[0.08em] text-subtle">
+                      Resume Evidence Matched
+                    </span>
+                    {activeGapExample.resumeLine ? (
+                      <p className="text-xs sm:text-[13px] leading-relaxed text-ink">
+                        &ldquo;{activeGapExample.resumeLine}&rdquo;
+                      </p>
+                    ) : (
+                      <p className="text-xs sm:text-[13px] text-crimson">
+                        No multi-region failover or active-active architecture found in resume text.
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="border-l-2 border-l-terracotta bg-accent-soft px-4 py-4 sm:px-5 space-y-1.5">
+                  <span className="block font-mono text-[10px] uppercase tracking-[0.08em] text-terracotta">
+                    Generated Adaptive Follow-Up
+                  </span>
+                  <p className="font-editorial text-[17px] leading-snug text-ink">
+                    &ldquo;{activeGapExample.resultingProbe}&rdquo;
+                  </p>
+                  <p className="text-xs text-muted pt-1">{activeGapExample.whySelected}</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Band 4: Cited Transcript & Retake Delta Matrix (7/5 Split) */}
+      <section className="bg-surface border-y border-hairline py-16">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-8">
+          <div className="max-w-2xl space-y-2">
+            <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-terracotta">
+              Cited Rubric &amp; Retake Calibration
+            </span>
+            <h2 className="font-display font-semibold text-3xl sm:text-[2.15rem] tracking-[-0.025em] text-ink leading-[1.1]">
+              Inspect the exact sentence that moved the grade.
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-8 lg:items-start">
+            {/* Left 7 Cols: Clickable Cited Transcript Table + Coaching Lens */}
+            <div className="lg:col-span-7 border border-hairline bg-surface-raised rounded-[4px] overflow-hidden divide-y divide-hairline">
+              <div className="flex flex-wrap items-center justify-between gap-2 bg-paper px-4 py-3 sm:px-5">
+                <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-subtle">
+                  Click a transcript sentence or tag
                 </span>
                 <div className="flex flex-wrap gap-1.5">
                   {RUBRIC_EXPLORER_ITEMS.map((item) => (
@@ -371,7 +395,7 @@ export function HomePage() {
                 </div>
               </div>
 
-              <div className="space-y-2.5">
+              <div className="divide-y divide-hairline">
                 {RUBRIC_EXPLORER_ITEMS.map((item, idx) => {
                   const isActive = item.id === activeCite.id;
                   return (
@@ -380,17 +404,17 @@ export function HomePage() {
                       type="button"
                       onClick={() => setSelectedCiteId(item.id)}
                       className={cn(
-                        'w-full text-left rounded-sm border px-3.5 py-2.5 transition-colors cursor-pointer',
+                        'w-full text-left px-4 py-3 sm:px-5 transition-colors cursor-pointer block',
                         isActive
-                          ? 'border-terracotta bg-surface/80'
-                          : 'border-hairline bg-paper hover:bg-surface/40'
+                          ? 'bg-accent-soft border-l-2 border-l-terracotta'
+                          : 'bg-surface-raised hover:bg-surface'
                       )}
                     >
                       <div className="flex items-baseline justify-between gap-2 mb-1">
-                        <span className="font-mono text-[10px] text-muted">
+                        <span className="font-mono text-[10px] tabular-nums text-subtle">
                           Sentence {String(idx + 1).padStart(2, '0')}
                         </span>
-                        <span className="font-mono text-[10px] text-ink/75">
+                        <span className="font-mono text-[10px] text-muted">
                           [{item.label}]
                         </span>
                       </div>
@@ -401,145 +425,112 @@ export function HomePage() {
                   );
                 })}
               </div>
-            </HairlinePanel>
-          </div>
 
-          {/* Right 5 Cols: Active Citation Lens */}
-          <div className="lg:col-span-5 lg:pt-16">
-            <HairlinePanel tone="surface" className="space-y-4">
-              <div className="flex items-center justify-between gap-2 border-b border-hairline-strong pb-3">
-                <span className="font-mono text-[11px] uppercase tracking-wider text-ink">
-                  {activeCite.axisName}
-                </span>
-                <ScoreBadge score={activeCite.axisScore} />
-              </div>
-
-              <div className="space-y-1.5">
-                <span className="font-mono text-[10px] uppercase tracking-wider text-muted">
-                  Why This Flag Triggered
-                </span>
-                <p className="text-sm leading-relaxed text-ink">
+              <div className="bg-paper px-4 py-4 sm:px-5 space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink font-medium">
+                    {activeCite.axisName}
+                  </span>
+                  <ScoreBadge score={activeCite.axisScore} showVerdict />
+                </div>
+                <p className="text-xs sm:text-[13px] leading-relaxed text-muted">
                   {activeCite.coachingNote}
                 </p>
-              </div>
-
-              <div className="rounded-sm border border-hairline bg-surface-raised p-3.5 space-y-1.5">
-                <span className="font-mono text-[10px] uppercase tracking-wider text-forest">
-                  Resume-Grounded Stronger Phrasing
-                </span>
-                <p className="font-editorial text-[15px] leading-relaxed text-ink">
-                  &ldquo;{activeCite.rewriteSuggestion}&rdquo;
-                </p>
-              </div>
-
-              <div className="pt-1">
-                <Link
-                  to="/debrief"
-                  className="inline-flex items-center gap-1.5 text-xs font-medium text-terracotta hover:underline"
-                >
-                  <span>Inspect the full Debrief &amp; Rubric workspace</span>
-                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </Link>
-              </div>
-            </HairlinePanel>
-          </div>
-        </div>
-      </section>
-
-      {/* 4. Below Fold — Section C: 90-Second Micro-Retake Delta Showcase (5/7 Asymmetric Split) */}
-      <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-16 lg:px-8 border-b border-hairline">
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12 lg:gap-10 lg:items-center">
-          <div className="lg:col-span-5 space-y-4">
-            <span className="font-mono text-[11px] uppercase tracking-wider text-terracotta">
-              Anatomy 03 · 90-Second Micro-Retake
-            </span>
-            <h2 className="font-display text-3xl sm:text-4xl tracking-tight text-ink leading-[1.08]">
-              Fix one weak spot in 90 seconds instead of restarting a full hour.
-            </h2>
-            <p className="text-sm sm:text-[15px] leading-relaxed text-muted">
-              After scoring, Mocklingo isolates your lowest rubric dimension, gives you a single
-              targeted constraint, and lets you re-drill immediately. Attempt 1 and Attempt 2 sit
-              side by side so improvement is verifiable.
-            </p>
-            <div className="rounded-sm border-l-2 border-ochre bg-surface px-4 py-3 text-xs leading-relaxed text-ink">
-              <span className="block font-mono text-[10px] uppercase tracking-wider text-ochre mb-1">
-                Sample Retake Constraint
-              </span>
-              &ldquo;Re-answer in under 90 seconds: explicitly cite your 420ms → 85ms metric, speak
-              in first person (&lsquo;I&rsquo;), and name one alternative you rejected.&rdquo;
-            </div>
-          </div>
-
-          <div className="lg:col-span-7">
-            <HairlinePanel tone="raised" className="space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-hairline pb-4">
-                <div className="space-y-0.5">
-                  <span className="font-mono text-[10px] uppercase tracking-wider text-muted">
-                    Attempt 1 → Attempt 2 Comparison
+                <div className="border-t border-hairline pt-3 space-y-1">
+                  <span className="block font-mono text-[10px] uppercase tracking-[0.08em] text-forest">
+                    Resume-Grounded Stronger Phrasing
                   </span>
-                  <p className="text-sm font-medium text-ink">
-                    Checkout Idempotency &amp; Latency Probe
+                  <p className="font-editorial text-[15px] leading-relaxed text-ink">
+                    &ldquo;{activeCite.rewriteSuggestion}&rdquo;
                   </p>
                 </div>
-                <div className="flex items-center gap-2">
-                  <ScoreBadge score={54} label="Attempt 1" />
-                  <span className="font-mono text-xs text-muted">→</span>
-                  <ScoreBadge score={86} label="Attempt 2" delta={32} />
+              </div>
+            </div>
+
+            {/* Right 5 Cols: Dense Tabular Attempt 1 -> Attempt 2 Retake Delta Matrix */}
+            <div className="lg:col-span-5 border border-hairline bg-surface-raised rounded-[4px] overflow-hidden divide-y divide-hairline">
+              <div className="bg-paper px-4 py-3 sm:px-5 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-subtle">
+                    90-Second Micro-Retake Delta
+                  </span>
+                  <span className="font-mono text-[11px] tabular-nums text-forest font-medium">
+                    +32 overall
+                  </span>
+                </div>
+                <p className="text-sm font-semibold text-ink">
+                  Checkout Idempotency &amp; Latency Probe
+                </p>
+                <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                  <ScoreBadge score={54} label="Attempt 1" showVerdict />
+                  <span className="font-mono text-xs text-subtle">-&gt;</span>
+                  <ScoreBadge score={86} label="Attempt 2" delta={32} showVerdict />
                 </div>
               </div>
 
-              <div className="space-y-3">
+              <div className="bg-surface px-4 py-2 sm:px-5 grid grid-cols-12 font-mono text-[10px] uppercase tracking-[0.08em] text-subtle">
+                <span className="col-span-6">Rubric Axis</span>
+                <span className="col-span-2 text-right">A1</span>
+                <span className="col-span-2 text-right">A2</span>
+                <span className="col-span-2 text-right">Delta</span>
+              </div>
+
+              <div className="divide-y divide-hairline">
                 {RETAKE_AXIS_DELTAS.map((row) => (
-                  <div key={row.label} className="space-y-1.5">
-                    <div className="flex items-center justify-between text-xs">
-                      <span className="text-ink font-medium">{row.label}</span>
-                      <span className="font-mono tabular-nums text-muted">
-                        {row.before} → <span className="text-ink font-medium">{row.after}</span>{' '}
-                        <span className="text-forest">(+{row.delta})</span>
-                      </span>
-                    </div>
-                    <div className="relative h-2 w-full rounded-sm bg-surface border border-hairline overflow-hidden">
-                      <div
-                        className="absolute inset-y-0 left-0 bg-ochre/45"
-                        style={{ width: `${row.before}%` }}
-                        aria-hidden="true"
-                      />
-                      <div
-                        className="absolute inset-y-0 left-0 border-r-2 border-forest bg-forest/25"
-                        style={{ width: `${row.after}%` }}
-                        aria-hidden="true"
-                      />
-                    </div>
+                  <div
+                    key={row.label}
+                    className="grid grid-cols-12 items-center px-4 py-2.5 sm:px-5 text-xs"
+                  >
+                    <span className="col-span-6 font-medium text-ink pr-2 truncate">
+                      {row.label}
+                    </span>
+                    <span className="col-span-2 text-right font-mono tabular-nums text-muted">
+                      {row.before}
+                    </span>
+                    <span className="col-span-2 text-right font-mono tabular-nums font-medium text-ink">
+                      {row.after}
+                    </span>
+                    <span className="col-span-2 text-right font-mono tabular-nums font-medium text-forest">
+                      +{row.delta}
+                    </span>
                   </div>
                 ))}
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-hairline pt-3 text-xs">
-                <span className="font-mono text-[11px] text-forest">
+              <div className="bg-paper px-4 py-3.5 sm:px-5 space-y-2">
+                <p className="font-mono text-[11px] text-forest">
                   Resolved: [Missing Result Metric], [Forgot Resume Metric]
-                </span>
-                <Link
-                  to="/session"
-                  className="inline-flex items-center gap-1 font-medium text-terracotta hover:underline"
-                >
-                  <span>Try a live round &amp; retake</span>
-                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </Link>
+                </p>
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                  <Link
+                    to="/debrief"
+                    className="text-xs font-medium text-ink hover:text-terracotta transition-colors"
+                  >
+                    Inspect sample Debrief
+                  </Link>
+                  <Link
+                    to="/session"
+                    className="inline-flex items-center gap-1 text-xs font-medium text-terracotta hover:underline"
+                  >
+                    <span>Try live round &amp; retake</span>
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </Link>
+                </div>
               </div>
-            </HairlinePanel>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* 5. Below Fold — Section D: Plain-English Practice Transparency */}
-      <section className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-16 lg:px-8">
-        <div className="space-y-8">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+      {/* Band 5: Calibration Spec Table & Launch Strip */}
+      <section className="bg-paper py-14">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 space-y-8">
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div className="max-w-2xl space-y-2">
-              <span className="font-mono text-[11px] uppercase tracking-wider text-terracotta">
-                Plain-English Transparency
+              <span className="font-mono text-[11px] uppercase tracking-[0.08em] text-terracotta">
+                Calibration Specification
               </span>
-              <h2 className="font-display text-3xl sm:text-4xl tracking-tight text-ink leading-[1.08]">
+              <h2 className="font-display font-semibold text-3xl sm:text-[2.15rem] tracking-[-0.025em] text-ink leading-[1.1]">
                 Deliberate rehearsal without live-call gimmicks or billing traps.
               </h2>
             </div>
@@ -548,23 +539,23 @@ export function HomePage() {
               to="/charter"
               className="inline-flex items-center gap-1.5 text-sm font-medium text-terracotta hover:underline shrink-0"
             >
-              <span>Read the full Calibration &amp; Ethics Charter</span>
+              <span>Read the Calibration &amp; Ethics Charter</span>
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           </div>
 
-          <div className="overflow-hidden rounded-sm border border-hairline-strong bg-surface-raised">
-            <div className="grid grid-cols-1 md:grid-cols-12 border-b border-hairline-strong bg-surface px-4 py-3 font-mono text-[11px] uppercase tracking-wider text-muted">
-              <div className="md:col-span-3">Standard</div>
+          <div className="overflow-hidden rounded-[4px] border border-hairline bg-surface-raised">
+            <div className="grid grid-cols-1 md:grid-cols-12 border-b border-hairline bg-surface px-4 py-3 sm:px-5 font-mono text-[11px] uppercase tracking-[0.08em] text-subtle">
+              <div className="md:col-span-3">Calibration Dimension</div>
               <div className="md:col-span-5 text-ink">Mocklingo Studio</div>
-              <div className="md:col-span-4 hidden md:block">Predatory Copilot Traps</div>
+              <div className="md:col-span-4 hidden md:block">Generic Banks &amp; Copilots</div>
             </div>
 
             <div className="divide-y divide-hairline">
-              {TRANSPARENCY_ROWS.map((row) => (
+              {CALIBRATION_SPEC_ROWS.map((row) => (
                 <div
                   key={row.dimension}
-                  className="grid grid-cols-1 gap-2 px-4 py-4 md:grid-cols-12 md:gap-6 md:items-baseline"
+                  className="grid grid-cols-1 gap-2 px-4 py-4 sm:px-5 md:grid-cols-12 md:gap-6 md:items-baseline"
                 >
                   <div className="md:col-span-3 font-mono text-xs font-medium text-ink">
                     {row.dimension}
@@ -573,14 +564,33 @@ export function HomePage() {
                     {row.mocklingo}
                   </div>
                   <div className="md:col-span-4 text-xs leading-relaxed text-muted">
-                    <span className="md:hidden font-mono uppercase text-[10px] mr-1.5">
-                      Avoided pattern:
+                    <span className="md:hidden font-mono uppercase text-[10px] mr-1.5 text-subtle">
+                      Generic baseline:
                     </span>
-                    {row.industryTrap}
+                    {row.generic}
                   </div>
                 </div>
               ))}
             </div>
+          </div>
+
+          {/* Launch Strip */}
+          <div className="flex flex-col gap-4 border-t border-hairline pt-8 sm:flex-row sm:items-center sm:justify-between">
+            <div className="space-y-1">
+              <p className="font-display font-semibold text-lg tracking-[-0.015em] text-ink">
+                Ready to map your own resume against a target job description?
+              </p>
+              <p className="text-xs text-muted">
+                Paste plain text or upload a .txt / .md file in the Workbench. Zero account required.
+              </p>
+            </div>
+            <Link
+              to="/workbench"
+              className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-[4px] bg-terracotta px-5 text-sm font-medium text-paper hover:bg-terracotta-hover transition-colors"
+            >
+              <span>Start from your Resume + JD</span>
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Link>
           </div>
         </div>
       </section>

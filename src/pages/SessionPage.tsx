@@ -10,7 +10,6 @@ import { RehearsalStage } from '@/features/session/RehearsalStage';
 import { ResponseComposer } from '@/features/session/ResponseComposer';
 import { PageShell } from '@/shared/layout/PageShell';
 import { Button } from '@/shared/ui/Button';
-import { HairlinePanel } from '@/shared/ui/HairlinePanel';
 import { cn } from '@/shared/ui/cn';
 
 function buildBackendPresetProfile(): CandidateProfile {
@@ -125,23 +124,23 @@ export function SessionPage() {
     return (
       <PageShell>
         <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6 lg:px-8">
-          <HairlinePanel tone="raised" className="space-y-6">
-            <div className="space-y-2 border-b border-hairline pb-5">
-              <div className="font-mono text-[11px] uppercase tracking-wider text-terracotta">
+          <section className="border border-hairline-strong bg-surface-raised rounded-[4px] divide-y divide-hairline overflow-hidden">
+            <div className="p-6 sm:p-8 space-y-2">
+              <div className="font-mono text-[11px] uppercase tracking-wider text-terracotta font-medium">
                 Adaptive Session Room
               </div>
-              <h1 className="font-display text-4xl text-ink leading-tight">
+              <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-ink leading-tight">
                 No active rehearsal round loaded yet.
               </h1>
-              <p className="font-editorial text-lg leading-relaxed text-muted">
+              <p className="text-sm sm:text-base leading-relaxed text-muted">
                 Begin immediately with our Senior Backend Systems preset (3 gap-calibrated
                 questions) or configure your own Resume and Target Job Description first.
               </p>
             </div>
 
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <div className="rounded-sm border border-hairline bg-surface p-4 space-y-2">
-                <div className="font-mono text-[10px] uppercase tracking-wider text-muted">
+            <div className="grid grid-cols-1 sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-hairline bg-surface">
+              <div className="p-5 space-y-1.5">
+                <div className="font-mono text-[10px] uppercase tracking-wider text-subtle">
                   Immediate Start
                 </div>
                 <div className="text-sm font-semibold text-ink">
@@ -152,8 +151,8 @@ export function SessionPage() {
                 </p>
               </div>
 
-              <div className="rounded-sm border border-hairline bg-paper p-4 space-y-2">
-                <div className="font-mono text-[10px] uppercase tracking-wider text-muted">
+              <div className="p-5 space-y-1.5">
+                <div className="font-mono text-[10px] uppercase tracking-wider text-subtle">
                   Custom Tailoring
                 </div>
                 <div className="text-sm font-semibold text-ink">
@@ -166,7 +165,7 @@ export function SessionPage() {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 pt-1">
+            <div className="flex flex-wrap items-center gap-3 p-5 sm:p-6 bg-paper">
               <Button
                 variant="primary"
                 size="lg"
@@ -184,7 +183,7 @@ export function SessionPage() {
                 </Button>
               </Link>
             </div>
-          </HairlinePanel>
+          </section>
         </div>
       </PageShell>
     );
@@ -199,21 +198,21 @@ export function SessionPage() {
     return (
       <PageShell>
         <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6 lg:px-8">
-          <HairlinePanel tone="raised" className="space-y-6">
-            <div className="space-y-2 border-b border-hairline pb-5">
-              <div className="font-mono text-[11px] uppercase tracking-wider text-forest">
-                Round Completed • {answeredCount} of {totalQuestions} Answered
+          <section className="border border-hairline-strong bg-surface-raised rounded-[4px] divide-y divide-hairline overflow-hidden">
+            <div className="p-6 sm:p-8 space-y-2">
+              <div className="font-mono text-[11px] uppercase tracking-wider text-forest font-medium">
+                Round Completed · {answeredCount} of {totalQuestions} Answered
               </div>
-              <h1 className="font-display text-4xl text-ink leading-tight">
+              <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-ink leading-tight">
                 Your 3-question rehearsal is ready for cited debrief.
               </h1>
-              <p className="font-editorial text-lg text-muted">
+              <p className="text-sm sm:text-base leading-relaxed text-muted">
                 Review sentence-level rubric citations, inspect missed resume metrics, and re-drill
                 any weak spot with a 90-second micro-retake.
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3 p-5 sm:p-6 bg-paper">
               <Link to="/debrief">
                 <Button variant="primary" size="lg">
                   Open Cited Rubric Debrief
@@ -235,7 +234,7 @@ export function SessionPage() {
                 </Button>
               </Link>
             </div>
-          </HairlinePanel>
+          </section>
         </div>
       </PageShell>
     );
@@ -256,11 +255,11 @@ export function SessionPage() {
                 <div
                   key={q.id}
                   className={cn(
-                    'flex items-center gap-1.5 rounded-sm border px-2.5 py-1 font-mono text-xs tabular-nums',
+                    'flex items-center gap-1.5 rounded-[4px] border px-2.5 py-1 font-mono text-xs tabular-nums',
                     isCurrent
-                      ? 'border-terracotta bg-terracotta/10 text-terracotta font-semibold'
+                      ? 'border-terracotta bg-accent-soft text-terracotta font-semibold'
                       : isDone
-                        ? 'border-forest/35 bg-forest/8 text-forest'
+                        ? 'border-forest bg-forest-soft text-forest'
                         : 'border-hairline bg-surface text-muted'
                   )}
                 >
@@ -290,9 +289,12 @@ export function SessionPage() {
         </div>
 
         {error ? (
-          <HairlinePanel tone="surface" className="border-crimson/40 text-sm text-crimson" role="alert">
+          <div
+            className="border border-crimson bg-crimson-soft rounded-[4px] px-4 py-3 text-sm text-crimson"
+            role="alert"
+          >
             {error}
-          </HairlinePanel>
+          </div>
         ) : null}
 
         <RehearsalStage
@@ -301,6 +303,8 @@ export function SessionPage() {
           questionIndex={session.currentQuestionIndex}
           totalQuestions={totalQuestions}
           elapsedSeconds={currentAttempt ? currentAttempt.durationSeconds : elapsedSeconds}
+          liveAnswerText={currentAttempt ? currentAttempt.answerText : draftAnswer}
+          liveFollowUpText={currentAttempt?.followUpAnswerText}
         >
           {!isProbingOrScored ? (
             <ResponseComposer
@@ -313,19 +317,19 @@ export function SessionPage() {
           ) : (
             <div className="space-y-5">
               {currentAttempt ? (
-                <HairlinePanel tone="paper" className="space-y-2">
-                  <div className="flex items-center justify-between">
-                    <span className="font-mono text-[10px] uppercase tracking-wider text-muted">
+                <section className="border border-hairline-strong bg-paper rounded-[4px] divide-y divide-hairline overflow-hidden">
+                  <div className="flex items-center justify-between bg-surface px-5 py-2.5">
+                    <span className="font-mono text-[10px] uppercase tracking-wider text-subtle">
                       Submitted Primary Response
                     </span>
-                    <span className="font-mono text-[11px] text-muted tabular-nums">
+                    <span className="font-mono text-[11px] text-subtle tabular-nums">
                       {currentAttempt.durationSeconds}s
                     </span>
                   </div>
-                  <p className="font-editorial text-[16px] leading-relaxed text-ink/90">
+                  <p className="font-editorial text-[16px] leading-relaxed text-ink p-5">
                     {currentAttempt.answerText}
                   </p>
-                </HairlinePanel>
+                </section>
               ) : null}
 
               <AdaptiveFollowUpCard

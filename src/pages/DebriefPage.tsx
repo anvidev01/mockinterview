@@ -2,13 +2,17 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
 import { useStudioEngine } from '@/app/StudioEngineProvider';
+import { getHireCalibration } from '@/domains/interview/engine/rubricScorer';
 import { useInterviewSession } from '@/domains/interview/hooks/useInterviewSession';
 import type { SubmitRetakeResult } from '@/domains/interview/hooks/useMicroRetake';
 import { ROLE_PRESETS } from '@/domains/interview/repositories/presets';
 import type {
   AnswerAttempt,
   CandidateProfile,
+  GapMatrix,
+  InterviewQuestion,
   InterviewSessionRecord,
+  RolePreset,
   RubricAxisId,
 } from '@/domains/interview/types/interview.types';
 import { CitedTranscriptViewer } from '@/features/debrief/CitedTranscriptViewer';
@@ -16,15 +20,33 @@ import { MicroRetakePanel } from '@/features/debrief/MicroRetakePanel';
 import { RubricScorecard } from '@/features/debrief/RubricScorecard';
 import { PageShell } from '@/shared/layout/PageShell';
 import { Button } from '@/shared/ui/Button';
-import { HairlinePanel } from '@/shared/ui/HairlinePanel';
 import { ScoreBadge } from '@/shared/ui/ScoreBadge';
 import { cn } from '@/shared/ui/cn';
 
-const SAMPLE_ANSWERS_BY_ORDER = [
-  null, // Uses preset.heroSampleWeakAnswer for Q1 so retake potential is clear
-  'We noticed database CPU spiking during high merchant payout windows, so I audited PostgreSQL active connections and introduced PgBouncer transaction pooling. That reduced database CPU saturation by 62% and stabilized tail latency under load.',
-  'For regional failover, our team talked about active-active writes across regions, though in practice we mostly kept backups and tested failover scripts occasionally during maintenance windows.',
-];
+function buildDynamicSampleAnswer(
+  preset: RolePreset,
+  matrix: GapMatrix,
+  question: InterviewQuestion,
+  index: number
+): string {
+  if (index === 0) {
+    return preset.heroSampleWeakAnswer;
+  }
+
+  const targetGap = matrix.items.find((item) => item.id === question.targetGapId);
+  const theme = targetGap?.skillOrTheme ?? preset.title;
+  const cleanedAnchor = question.resumeAnchorSnippet.replace(/^\s*[-*•]+\s*/, '').trim();
+  const loweredAnchor =
+    cleanedAnchor.length > 0
+      ? cleanedAnchor.charAt(0).toLowerCase() + cleanedAnchor.slice(1).replace(/\.+$/, '')
+      : `owned key improvements for ${theme}`;
+
+  if (index === 1) {
+    return `In my ${preset.title} work, I stepped in when ${theme.toLowerCase()} became a bottleneck. Specifically, I ${loweredAnchor}, choosing an incremental rollout over a risky full rewrite to protect baseline stability.`;
+  }
+
+  return `Around ${theme.toLowerCase()}, our team discussed several options for ${question.prompt.slice(0, 72).replace(/\?+$/, '').toLowerCase()} and we shipped a partial update, though we mostly watched high-level dashboards rather than locking in strict baseline metrics.`;
+}
 
 export function DebriefPage() {
   const { gapAnalyzer, adaptiveInterviewer, rubricEvaluator, sessionRepository } =
@@ -34,7 +56,15 @@ export function DebriefPage() {
   const [selectedQuestionId, setSelectedQuestionId] = useState<string | null>(null);
   const [selectedAxisId, setSelectedAxisId] = useState<RubricAxisId | null>(null);
   const [viewedAttemptNumber, setViewedAttemptNumber] = useState<1 | 2>(1);
+  const [selectedSamplePresetId, setSelectedSamplePresetId] = useState<string>(
+    ROLE_PRESETS[0]!.id
+  );
   const [isLoadingSample, setIsLoadingSample] = useState(false);
+
+  const selectedSamplePreset = useMemo(
+    () => ROLE_PRESETS.find((p) => p.id === selectedSamplePresetId) ?? ROLE_PRESETS[0]!,
+    [selectedSamplePresetId]
+  );
 
   const answeredQuestions = useMemo(() => {
     if (!session) return [];
@@ -102,10 +132,15 @@ export function DebriefPage() {
     return Math.round(sum / latestPerQuestion.length);
   }, [session, answeredQuestions]);
 
+  const hireCalibration = useMemo(
+    () => getHireCalibration(averageScore),
+    [averageScore]
+  );
+
   const handleLoadSampleCompletedSession = async () => {
     setIsLoadingSample(true);
     try {
-      const preset = ROLE_PRESETS[0]!;
+      const preset = selectedSamplePreset;
       const profile: CandidateProfile = {
         presetId: preset.id,
         roleTitle: preset.title,
@@ -120,7 +155,7 @@ export function DebriefPage() {
       for (let i = 0; i < gapMatrix.roadmap.length; i += 1) {
         const question = gapMatrix.roadmap[i];
         if (!question) continue;
-        const answerText = SAMPLE_ANSWERS_BY_ORDER[i] ?? preset.heroSampleWeakAnswer;
+        const answerText = buildDynamicSampleAnswer(preset, gapMatrix, question, i);
         const [followUp, rubric] = await Promise.all([
           adaptiveInterviewer.generateFollowUp({
             question,
@@ -179,22 +214,47 @@ export function DebriefPage() {
     return (
       <PageShell>
         <div className="mx-auto max-w-3xl px-4 py-16 sm:px-6 lg:px-8">
-          <HairlinePanel tone="raised" className="space-y-6">
-            <div className="space-y-2 border-b border-hairline pb-5">
-              <div className="font-mono text-[11px] uppercase tracking-wider text-terracotta">
+          <section className="border border-hairline-strong bg-surface-raised rounded-[4px] divide-y divide-hairline overflow-hidden">
+            <div className="p-6 sm:p-8 space-y-2">
+              <div className="font-mono text-[11px] uppercase tracking-wider text-terracotta font-medium">
                 Cited Rubric Debrief &amp; Micro-Retakes
               </div>
-              <h1 className="font-display text-4xl text-ink leading-tight">
+              <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-ink leading-tight">
                 No scored answers in this workspace yet.
               </h1>
-              <p className="font-editorial text-lg leading-relaxed text-muted">
+              <p className="text-sm sm:text-base leading-relaxed text-muted">
                 Complete a question in the Adaptive Session Room to generate sentence-level rubric
-                citations, or load a sample completed Backend Systems debrief to test the 90-second
-                micro-retake loop right away.
+                citations, or select a sample track below to inspect a completed 3-question debrief.
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="bg-surface px-6 py-4 space-y-2">
+              <div className="font-mono text-[10px] uppercase tracking-wider text-subtle">
+                Select Sample Track
+              </div>
+              <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Sample debrief track">
+                {ROLE_PRESETS.map((preset) => {
+                  const active = preset.id === selectedSamplePreset.id;
+                  return (
+                    <button
+                      key={preset.id}
+                      type="button"
+                      onClick={() => setSelectedSamplePresetId(preset.id)}
+                      className={cn(
+                        'rounded-[4px] border px-2.5 py-1 font-mono text-[11px] transition-colors cursor-pointer',
+                        active
+                          ? 'border-ink bg-ink text-paper'
+                          : 'border-hairline-strong bg-paper text-muted hover:text-ink'
+                      )}
+                    >
+                      {preset.title}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3 p-5 sm:p-6 bg-paper">
               <Button
                 variant="primary"
                 size="lg"
@@ -215,7 +275,7 @@ export function DebriefPage() {
                 </Button>
               </Link>
             </div>
-          </HairlinePanel>
+          </section>
         </div>
       </PageShell>
     );
@@ -232,21 +292,33 @@ export function DebriefPage() {
         <header className="border-b border-hairline pb-6 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="space-y-1">
-              <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-muted">
+              <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-subtle">
                 <span className="text-terracotta font-semibold">Cited Rubric Debrief</span>
-                <span>•</span>
-                <span>{session.profile.roleTitle}</span>
-                <span>•</span>
+                <span aria-hidden="true">·</span>
+                <span className="text-muted">{session.profile.roleTitle}</span>
+                <span aria-hidden="true">·</span>
                 <span>
                   {answeredQuestions.length}/{totalRoadmap} Questions Scored
                 </span>
               </div>
-              <h1 className="font-display text-3xl sm:text-4xl text-ink">
+              <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-ink">
                 Transcript Citations &amp; 90-Second Retake Studio
               </h1>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <span
+                className={cn(
+                  'inline-flex items-center rounded-[2px] border px-2.5 py-1 font-mono text-xs font-medium',
+                  hireCalibration.tone === 'forest'
+                    ? 'border-forest bg-forest-soft text-forest'
+                    : hireCalibration.tone === 'amber'
+                      ? 'border-amber bg-amber-soft text-amber'
+                      : 'border-crimson bg-crimson-soft text-crimson'
+                )}
+              >
+                {hireCalibration.label}
+              </span>
               <ScoreBadge score={averageScore} label="Round Avg" />
               {hasRemainingQuestions ? (
                 <Link to="/session">
@@ -290,10 +362,10 @@ export function DebriefPage() {
                       setViewedAttemptNumber(qAttempt2 ? 2 : 1);
                     }}
                     className={cn(
-                      'inline-flex items-center gap-2 rounded-sm border px-3 py-1.5 text-xs transition-colors cursor-pointer',
+                      'inline-flex items-center gap-2 rounded-[4px] border px-3 py-1.5 text-xs transition-colors cursor-pointer',
                       isSelected
                         ? 'border-terracotta bg-surface-raised text-ink font-medium'
-                        : 'border-hairline bg-surface/65 text-muted hover:text-ink hover:border-hairline-strong'
+                        : 'border-hairline bg-surface text-muted hover:text-ink hover:border-hairline-strong'
                     )}
                   >
                     <span className="font-mono tabular-nums">
@@ -303,7 +375,7 @@ export function DebriefPage() {
                       {latestScore}/100
                     </span>
                     {qAttempt2 ? (
-                      <span className="font-mono text-[10px] text-forest">• Retaken</span>
+                      <span className="font-mono text-[10px] text-forest">· Retaken</span>
                     ) : null}
                   </button>
                 );
@@ -312,12 +384,12 @@ export function DebriefPage() {
 
             {/* Attempt 1 vs Attempt 2 inspector toggle when Attempt 2 exists */}
             {attempt2 ? (
-              <div className="inline-flex items-center rounded-sm border border-hairline-strong bg-surface p-0.5">
+              <div className="inline-flex items-center rounded-[4px] border border-hairline-strong bg-surface p-0.5">
                 <button
                   type="button"
                   onClick={() => setViewedAttemptNumber(1)}
                   className={cn(
-                    'px-2.5 py-1 font-mono text-[11px] rounded-xs transition-colors cursor-pointer',
+                    'px-2.5 py-1 font-mono text-[11px] rounded-[2px] transition-colors cursor-pointer',
                     viewedAttemptNumber === 1
                       ? 'bg-surface-raised text-ink font-medium border border-hairline'
                       : 'text-muted hover:text-ink'
@@ -329,7 +401,7 @@ export function DebriefPage() {
                   type="button"
                   onClick={() => setViewedAttemptNumber(2)}
                   className={cn(
-                    'px-2.5 py-1 font-mono text-[11px] rounded-xs transition-colors cursor-pointer',
+                    'px-2.5 py-1 font-mono text-[11px] rounded-[2px] transition-colors cursor-pointer',
                     viewedAttemptNumber === 2
                       ? 'bg-surface-raised text-forest font-medium border border-hairline'
                       : 'text-muted hover:text-ink'
@@ -343,23 +415,25 @@ export function DebriefPage() {
         </header>
 
         {/* Active Prompt Context Strip */}
-        <HairlinePanel tone="surface" className="space-y-2">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-mono text-[10px] uppercase tracking-wider text-muted">
+        <section className="border border-hairline-strong bg-surface rounded-[4px] divide-y divide-hairline overflow-hidden">
+          <div className="flex flex-wrap items-center justify-between gap-2 px-5 py-3">
+            <span className="font-mono text-[10px] uppercase tracking-wider text-subtle">
               Prompt Reviewed
             </span>
-            <span className="font-mono text-[11px] text-muted tabular-nums">
+            <span className="font-mono text-[11px] text-subtle tabular-nums">
               Recorded in {displayedAttempt.durationSeconds}s
             </span>
           </div>
-          <p className="font-editorial text-xl leading-snug text-ink">{activeQuestion.prompt}</p>
-          <p className="text-xs text-muted">
-            <span className="font-mono text-[10px] uppercase tracking-wider text-ochre mr-1.5">
-              Resume Anchor:
-            </span>
-            {activeQuestion.resumeAnchorSnippet}
-          </p>
-        </HairlinePanel>
+          <div className="bg-surface-raised px-5 py-4 space-y-2">
+            <p className="font-editorial text-xl leading-snug text-ink">{activeQuestion.prompt}</p>
+            <p className="text-xs text-muted">
+              <span className="font-mono text-[10px] uppercase tracking-wider text-amber font-medium mr-1.5">
+                Resume Anchor:
+              </span>
+              {activeQuestion.resumeAnchorSnippet}
+            </p>
+          </div>
+        </section>
 
         {/* Asymmetric 5/7 Scorecard + Cited Transcript Split */}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">

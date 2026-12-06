@@ -8,7 +8,7 @@ export const ROLE_PRESETS: RolePreset[] = [
     seniority: 'mid-senior',
     roundType: 'technical',
     resumeText: [
-      'Senior Software Engineer — Ledger & API Platform (2022–Present)',
+      'Senior Software Engineer | Ledger & API Platform (2022-Present)',
       '- Redesigned the checkout idempotency layer using Redis Lua scripts and PostgreSQL advisory locks, cutting p99 API latency from 420ms to 85ms at 18,000 req/s.',
       '- Built an asynchronous settlement reconciliation pipeline over AWS SQS and PostgreSQL, processing $2.4M/day with 99.98% SLA and zero double-charges.',
       '- Diagnosed connection-pool exhaustion during peak merchant payouts; introduced PgBouncer transaction pooling and reduced database CPU saturation by 62%.',
@@ -34,7 +34,7 @@ export const ROLE_PRESETS: RolePreset[] = [
     seniority: 'mid-senior',
     roundType: 'behavioral',
     resumeText: [
-      'Product Manager, Growth & Activation — Workspace Cloud (2021–Present)',
+      'Product Manager, Growth & Activation | Workspace Cloud (2021-Present)',
       '- Redesigned the first-run team invitation and template flow using Amplitude funnel diagnostics, lifting Day-7 activation from 31% to 50% (+19 percentage points).',
       '- Scaled experiment velocity from 4 to 11 A/B tests per quarter, driving +$1.8M in incremental self-serve ARR across SMB accounts.',
       '- Partnered with lifecycle marketing and engineering to optimize paywall timing, raising trial-to-paid conversion from 6.4% to 9.8%.',
@@ -50,7 +50,7 @@ export const ROLE_PRESETS: RolePreset[] = [
     heroSampleWeakAnswer:
       'We noticed a lot of new signups were dropping off before inviting teammates, so our team decided to simplify the onboarding screens and run some experiments. Everyone liked the new templates, and our activation and revenue numbers went up nicely over the next couple of quarters.',
     heroSampleStrongAnswer:
-      'Our Amplitude funnel showed 69% of new workspaces stalled before creating a second collaborator, capping Day-7 activation at 31%. I ran qualitative exit interviews with 18 churned admins and discovered blank canvases forced too much upfront setup. I scoped a role-specific starter template flow and moved teammate invites after the first saved artifact instead of gating signup—a deliberate trade-off that lowered day-zero invites by 8% in exchange for higher completion. Across 11 quarterly A/B tests, I lifted Day-7 activation to 50% and trial-to-paid conversion from 6.4% to 9.8%, adding $1.8M in self-serve ARR.',
+      'Our Amplitude funnel showed 69% of new workspaces stalled before creating a second collaborator, capping Day-7 activation at 31%. I ran qualitative exit interviews with 18 churned admins and discovered blank canvases forced too much upfront setup. I scoped a role-specific starter template flow and moved teammate invites after the first saved artifact instead of gating signup, a deliberate trade-off that lowered day-zero invites by 8% in exchange for higher completion. Across 11 quarterly A/B tests, I lifted Day-7 activation to 50% and trial-to-paid conversion from 6.4% to 9.8%, adding $1.8M in self-serve ARR.',
   },
   {
     id: 'data-analyst',
@@ -59,7 +59,7 @@ export const ROLE_PRESETS: RolePreset[] = [
     seniority: 'early-career',
     roundType: 'technical',
     resumeText: [
-      'Product Data Analyst — LoopMarket (2023–Present)',
+      'Product Data Analyst | LoopMarket (2023-Present)',
       '- Built modular dbt and Snowflake SQL models replacing manual CSV pulls, saving 14 hours per week across Operations and Product.',
       '- Analyzed 18-month subscriber cohorts to isolate a billing-retry failure segment, guiding product fixes that preserved $420K in annualized retention.',
       '- Evaluated 28 A/B experiments and implemented CUPED variance reduction in Python, cutting average experiment runtime by 22%.',

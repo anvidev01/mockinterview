@@ -10,6 +10,10 @@ import type {
   InterviewQuestion,
   RetakeDelta,
 } from '@/domains/interview/types/interview.types';
+import { Button } from '@/shared/ui/Button';
+import { ScoreBadge } from '@/shared/ui/ScoreBadge';
+import { TabularTimer } from '@/shared/ui/TabularTimer';
+import { cn } from '@/shared/ui/cn';
 
 const CITATION_TAG_LABELS: Record<CitationTagKind, string> = {
   'strong-ownership': 'Strong Ownership',
@@ -18,11 +22,6 @@ const CITATION_TAG_LABELS: Record<CitationTagKind, string> = {
   'forgot-resume-metric': 'Forgot Resume Metric',
   ramble: 'Ramble / Low Signal',
 };
-import { Button } from '@/shared/ui/Button';
-import { HairlinePanel } from '@/shared/ui/HairlinePanel';
-import { ScoreBadge } from '@/shared/ui/ScoreBadge';
-import { TabularTimer } from '@/shared/ui/TabularTimer';
-import { cn } from '@/shared/ui/cn';
 
 interface MicroRetakePanelProps {
   question: InterviewQuestion;
@@ -96,22 +95,22 @@ export function MicroRetakePanel({
   const isOverTime = elapsedSeconds >= RETAKE_LIMIT_SECONDS;
 
   return (
-    <HairlinePanel tone="surface" className="border-l-4 border-l-ochre space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-4 border-b border-hairline-strong pb-4">
+    <section className="border border-hairline-strong border-l-4 border-l-amber bg-surface rounded-[4px] divide-y divide-hairline overflow-hidden">
+      <div className="flex flex-wrap items-start justify-between gap-4 p-5 sm:p-6">
         <div className="space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="font-mono text-[11px] uppercase tracking-wider text-ochre font-semibold">
+            <span className="font-mono text-[11px] uppercase tracking-wider text-amber font-semibold">
               90-Second Micro-Retake Loop
             </span>
-            <span className="font-mono text-[10px] uppercase tracking-wider border border-hairline-strong bg-paper px-2 py-0.5 rounded-sm text-muted">
+            <span className="font-mono text-[10px] uppercase tracking-wider bg-paper px-2 py-0.5 rounded-[2px] text-subtle">
               Target axis:{' '}
               {attempt1.rubric.axes.find(
                 (axis) => axis.axisId === attempt1.rubric.recommendedRetakeAxis
               )?.label ?? attempt1.rubric.recommendedRetakeAxis}
             </span>
           </div>
-          <h2 className="font-display text-2xl text-ink">
-            Re-drill the flagged gap—without redoing the entire interview.
+          <h2 className="font-display text-2xl font-semibold tracking-tight text-ink">
+            Re-drill the flagged gap without redoing the entire interview.
           </h2>
         </div>
 
@@ -126,7 +125,7 @@ export function MicroRetakePanel({
               seconds={elapsedSeconds}
               countdownFrom={RETAKE_LIMIT_SECONDS}
               label="Remaining"
-              className={cn(isOverTime && 'border-crimson/50 text-crimson')}
+              className={cn(isOverTime && 'border-crimson text-crimson')}
             />
             <Button variant="ghost" size="sm" onClick={handleCancelDrill}>
               Cancel
@@ -136,8 +135,8 @@ export function MicroRetakePanel({
       </div>
 
       {/* Single Coaching Constraint */}
-      <div className="rounded-sm border border-hairline bg-paper p-4 space-y-1.5">
-        <div className="font-mono text-[10px] uppercase tracking-wider text-terracotta">
+      <div className="bg-paper px-5 py-4 sm:px-6 space-y-1.5">
+        <div className="font-mono text-[10px] uppercase tracking-wider text-terracotta font-medium">
           Single Coaching Constraint
         </div>
         <p className="font-editorial text-[17px] leading-relaxed text-ink">
@@ -147,11 +146,11 @@ export function MicroRetakePanel({
 
       {/* Inline 90s Composer when active */}
       {isDrilling ? (
-        <div className="space-y-3">
+        <div className="bg-surface-raised p-5 sm:p-6 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <label
               htmlFor={`micro-retake-${question.id}`}
-              className="font-mono text-[11px] uppercase tracking-wider text-muted"
+              className="font-mono text-[11px] uppercase tracking-wider text-muted font-medium"
             >
               Attempt 2 Revision
             </label>
@@ -172,12 +171,12 @@ export function MicroRetakePanel({
             onKeyDown={handleKeyDown}
             disabled={isEvaluating}
             placeholder="Open with personal ownership ('I...'), apply the constraint above, and state the measured result..."
-            className="w-full rounded-sm border border-hairline-strong bg-surface-raised px-4 py-3 text-[15px] leading-relaxed text-ink placeholder:text-muted/70 focus:border-terracotta focus:outline-none"
+            className="w-full rounded-[4px] border border-hairline-strong bg-paper px-4 py-3 text-[15px] leading-relaxed text-ink placeholder:text-subtle focus:border-terracotta focus:outline-none"
           />
 
           {isOverTime ? (
             <p className="font-mono text-xs text-amber">
-              90-second target reached—finish your final sentence and submit for delta scoring.
+              90-second target reached. Finish your final sentence and submit for delta scoring.
             </p>
           ) : null}
 
@@ -188,8 +187,8 @@ export function MicroRetakePanel({
           ) : null}
 
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <span className="font-mono text-xs tabular-nums text-muted">
-              {wordCount} words • Cmd/Ctrl+Enter to score Attempt 2
+            <span className="font-mono text-xs tabular-nums text-subtle">
+              {wordCount} words · Cmd/Ctrl+Enter to score Attempt 2
             </span>
             <Button
               variant="primary"
@@ -206,10 +205,10 @@ export function MicroRetakePanel({
 
       {/* Side-by-Side Attempt 1 vs Attempt 2 RetakeDelta Comparator */}
       {delta && attempt2 ? (
-        <div className="space-y-4 border-t border-hairline-strong pt-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="divide-y divide-hairline">
+          <div className="flex flex-wrap items-center justify-between gap-3 bg-surface px-5 py-4 sm:px-6">
             <div>
-              <div className="font-mono text-[11px] uppercase tracking-wider text-muted">
+              <div className="font-mono text-[11px] uppercase tracking-wider text-muted font-medium">
                 Retake Delta Comparison
               </div>
               <p className="text-xs text-muted mt-0.5">
@@ -220,7 +219,7 @@ export function MicroRetakePanel({
 
             <div className="flex flex-wrap items-center gap-2">
               <ScoreBadge score={delta.attempt1Score} label="Attempt 1" />
-              <span className="font-mono text-xs text-muted">→</span>
+              <span className="font-mono text-xs text-subtle">→</span>
               <ScoreBadge
                 score={delta.attempt2Score}
                 label="Attempt 2"
@@ -229,9 +228,9 @@ export function MicroRetakePanel({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+          <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-hairline bg-surface-raised">
             {/* Axis Deltas Table */}
-            <div className="lg:col-span-7 rounded-sm border border-hairline bg-surface-raised divide-y divide-hairline">
+            <div className="lg:col-span-7 divide-y divide-hairline">
               {delta.axisDeltas.map((axis) => {
                 const deltaText =
                   axis.delta > 0 ? `+${axis.delta}` : axis.delta < 0 ? `${axis.delta}` : '0';
@@ -240,15 +239,15 @@ export function MicroRetakePanel({
                     ? 'text-forest'
                     : axis.delta < 0
                       ? 'text-crimson'
-                      : 'text-muted';
+                      : 'text-subtle';
                 return (
                   <div
                     key={axis.axisId}
-                    className="flex items-center justify-between gap-3 px-3.5 py-2.5 text-xs"
+                    className="flex items-center justify-between gap-3 px-5 py-3 text-xs sm:px-6"
                   >
                     <span className="font-medium text-ink">{axis.label}</span>
                     <div className="flex items-center gap-3 font-mono tabular-nums">
-                      <span className="text-muted">
+                      <span className="text-subtle">
                         {axis.before} → <strong className="text-ink">{axis.after}</strong>
                       </span>
                       <span className={cn('w-9 text-right font-semibold', deltaTone)}>
@@ -261,9 +260,9 @@ export function MicroRetakePanel({
             </div>
 
             {/* Resolved Flags & Side-by-Side Excerpt */}
-            <div className="lg:col-span-5 space-y-3">
-              <div className="rounded-sm border border-hairline bg-paper p-3.5 space-y-2">
-                <div className="font-mono text-[10px] uppercase tracking-wider text-muted">
+            <div className="lg:col-span-5 divide-y divide-hairline bg-paper">
+              <div className="p-4 sm:p-5 space-y-2">
+                <div className="font-mono text-[10px] uppercase tracking-wider text-subtle">
                   Resolved Citation Flags
                 </div>
                 {delta.resolvedTags.length > 0 ? (
@@ -271,7 +270,7 @@ export function MicroRetakePanel({
                     {delta.resolvedTags.map((tag) => (
                       <span
                         key={tag}
-                        className="inline-flex items-center rounded-sm border border-forest/35 bg-forest/10 px-2 py-0.5 font-mono text-[11px] text-forest"
+                        className="inline-flex items-center rounded-[2px] border border-forest bg-forest-soft px-2 py-0.5 font-mono text-[11px] text-forest"
                       >
                         ✓ {CITATION_TAG_LABELS[tag] ?? tag}
                       </span>
@@ -279,14 +278,14 @@ export function MicroRetakePanel({
                   </div>
                 ) : (
                   <p className="text-xs text-muted">
-                    No prior negative tags were cleared yet—focus on the single constraint above on
+                    No prior negative tags were cleared yet. Focus on the single constraint above on
                     your next pass.
                   </p>
                 )}
               </div>
 
-              <div className="rounded-sm border border-hairline bg-paper p-3.5 space-y-1.5">
-                <div className="font-mono text-[10px] uppercase tracking-wider text-muted">
+              <div className="p-4 sm:p-5 space-y-1.5">
+                <div className="font-mono text-[10px] uppercase tracking-wider text-subtle">
                   Attempt 2 Excerpt
                 </div>
                 <p className="font-editorial text-sm leading-relaxed text-ink line-clamp-4">
@@ -297,6 +296,6 @@ export function MicroRetakePanel({
           </div>
         </div>
       ) : null}
-    </HairlinePanel>
+    </section>
   );
 }
