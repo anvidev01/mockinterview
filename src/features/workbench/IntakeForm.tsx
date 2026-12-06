@@ -1,0 +1,337 @@
+import { useRef, useState, type ChangeEvent } from 'react';
+import { SlidersHorizontal, Upload } from 'lucide-react';
+import type {
+  CandidateProfile,
+  CandidateSeniority,
+  InterviewRoundType,
+  RolePreset,
+} from '@/domains/interview/types/interview.types';
+import { Button } from '@/shared/ui/Button';
+import { HairlinePanel } from '@/shared/ui/HairlinePanel';
+import { cn } from '@/shared/ui/cn';
+
+interface IntakeFormProps {
+  profile: CandidateProfile;
+  presets: RolePreset[];
+  isAnalyzing?: boolean;
+  onSelectPreset: (presetId: string) => void;
+  onUpdateProfile: (patch: Partial<CandidateProfile>) => void;
+  onRunGapAnalysis: () => void;
+}
+
+const ROUND_OPTIONS: Array<{ value: InterviewRoundType; label: string; detail: string }> = [
+  { value: 'technical', label: 'Technical', detail: 'Architecture, trade-offs & execution depth' },
+  { value: 'behavioral', label: 'Behavioral', detail: 'STAR ownership, conflict & measurable impact' },
+  { value: 'managerial', label: 'Managerial', detail: 'Scope, prioritization & cross-team alignment' },
+];
+
+const SENIORITY_OPTIONS: Array<{ value: CandidateSeniority; label: string }> = [
+  { value: 'internship', label: 'Internship' },
+  { value: 'early-career', label: 'Early-Career (L3–L4)' },
+  { value: 'mid-senior', label: 'Mid–Senior (L5)' },
+  { value: 'staff-lead', label: 'Staff / Lead (L6+)' },
+];
+
+function countWords(text: string): number {
+  const trimmed = text.trim();
+  if (!trimmed) return 0;
+  return trimmed.split(/\s+/).length;
+}
+
+export function IntakeForm({
+  profile,
+  presets,
+  isAnalyzing = false,
+  onSelectPreset,
+  onUpdateProfile,
+  onRunGapAnalysis,
+}: IntakeFormProps) {
+  const resumeFileInputRef = useRef<HTMLInputElement | null>(null);
+  const jdFileInputRef = useRef<HTMLInputElement | null>(null);
+  const [uploadStatus, setUploadStatus] = useState<string | null>(null);
+
+  const handleTextFileUpload = (
+    event: ChangeEvent<HTMLInputElement>,
+    targetField: 'resumeText' | 'jobDescriptionText',
+    label: string
+  ) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+
+    const lower = file.name.toLowerCase();
+    const isAllowed =
+      lower.endsWith('.txt') ||
+      lower.endsWith('.md') ||
+      file.type === 'text/plain' ||
+      file.type === 'text/markdown';
+
+    if (!isAllowed) {
+      setUploadStatus(
+        `${file.name} is not a .txt or .md file. Paste plain text directly into the ${label} editor.`
+      );
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const content = typeof reader.result === 'string' ? reader.result : '';
+      if (!content.trim()) {
+        setUploadStatus(`${file.name} appears empty.`);
+        return;
+      }
+      onUpdateProfile({
+        [targetField]: content.trim(),
+        presetId: null,
+      });
+      setUploadStatus(`Loaded ${file.name} into ${label}.`);
+    };
+    reader.onerror = () => {
+      setUploadStatus(`Could not read ${file.name}. Paste text directly instead.`);
+    };
+    reader.readAsText(file);
+  };
+
+  const canRunAnalysis =
+    profile.resumeText.trim().length >= 20 && profile.jobDescriptionText.trim().length >= 20;
+
+  return (
+    <HairlinePanel tone="raised" className="space-y-6">
+      {/* Role Presets Switcher */}
+      <div className="space-y-2.5 border-b border-hairline pb-5">
+        <div className="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
+          <span className="font-mono text-[11px] uppercase tracking-wider text-muted">
+            01 · Load Role Preset or Paste Custom Material
+          </span>
+          <span className="font-mono text-[11px] text-muted">
+            All edits stay in browser storage
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 gap-2.5 md:grid-cols-3">
+          {presets.map((preset) => {
+            const selected = profile.presetId === preset.id;
+            return (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => {
+                  setUploadStatus(null);
+                  onSelectPreset(preset.id);
+                }}
+                aria-pressed={selected}
+                className={cn(
+                  'text-left rounded-sm border p-3.5 transition-colors cursor-pointer',
+                  selected
+                    ? 'border-terracotta bg-surface'
+                    : 'border-hairline bg-paper hover:border-hairline-strong hover:bg-surface/45'
+                )}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <span className="text-sm font-semibold text-ink">{preset.title}</span>
+                  <span
+                    className={cn(
+                      'shrink-0 rounded-sm border px-1.5 py-0.5 font-mono text-[10px] uppercase',
+                      selected
+                        ? 'border-terracotta/40 bg-terracotta/10 text-terracotta'
+                        : 'border-hairline text-muted'
+                    )}
+                  >
+                    {preset.roundType}
+                  </span>
+                </div>
+                <p className="mt-1 text-xs text-muted line-clamp-1">{preset.companyContext}</p>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Role Title + Round Type + Seniority */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12 border-b border-hairline pb-5">
+        <div className="lg:col-span-4 space-y-1.5">
+          <label
+            htmlFor="workbench-role-title"
+            className="block font-mono text-[11px] uppercase tracking-wider text-muted"
+          >
+            Target Role Title
+          </label>
+          <input
+            id="workbench-role-title"
+            type="text"
+            value={profile.roleTitle}
+            onChange={(e) => onUpdateProfile({ roleTitle: e.target.value, presetId: null })}
+            placeholder="e.g. Senior Backend Systems Engineer"
+            className="w-full h-10 rounded-sm border border-hairline-strong bg-paper px-3 text-sm text-ink placeholder:text-muted/60 focus:border-terracotta focus:outline-none"
+          />
+        </div>
+
+        <div className="lg:col-span-4 space-y-1.5">
+          <span className="block font-mono text-[11px] uppercase tracking-wider text-muted">
+            Round Type
+          </span>
+          <div className="grid grid-cols-3 gap-1.5" role="group" aria-label="Round Type">
+            {ROUND_OPTIONS.map((option) => {
+              const active = profile.roundType === option.value;
+              return (
+                <button
+                  key={option.value}
+                  type="button"
+                  onClick={() => onUpdateProfile({ roundType: option.value })}
+                  aria-pressed={active}
+                  title={option.detail}
+                  className={cn(
+                    'h-10 rounded-sm border px-2 text-xs font-medium transition-colors cursor-pointer',
+                    active
+                      ? 'border-ink bg-ink text-paper'
+                      : 'border-hairline-strong bg-paper text-ink hover:bg-surface'
+                  )}
+                >
+                  {option.label}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="lg:col-span-4 space-y-1.5">
+          <label
+            htmlFor="workbench-seniority"
+            className="block font-mono text-[11px] uppercase tracking-wider text-muted"
+          >
+            Seniority Calibration
+          </label>
+          <select
+            id="workbench-seniority"
+            value={profile.seniority}
+            onChange={(e) =>
+              onUpdateProfile({ seniority: e.target.value as CandidateSeniority })
+            }
+            className="w-full h-10 rounded-sm border border-hairline-strong bg-paper px-3 text-sm text-ink focus:border-terracotta focus:outline-none cursor-pointer"
+          >
+            {SENIORITY_OPTIONS.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
+
+      {/* Resume & Job Description Dual Editors */}
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        {/* Resume Intake */}
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label
+              htmlFor="workbench-resume-input"
+              className="font-mono text-[11px] uppercase tracking-wider text-muted"
+            >
+              02 · Candidate Resume (.txt / .md / paste)
+            </label>
+            <div className="flex items-center gap-2">
+              <span className="font-mono text-[11px] tabular-nums text-muted">
+                {countWords(profile.resumeText)} words
+              </span>
+              <input
+                ref={resumeFileInputRef}
+                type="file"
+                accept=".txt,.md,text/plain,text/markdown"
+                onChange={(e) => handleTextFileUpload(e, 'resumeText', 'Resume')}
+                className="sr-only"
+                aria-label="Upload resume text or markdown file"
+              />
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => resumeFileInputRef.current?.click()}
+              >
+                <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Upload .txt / .md</span>
+              </Button>
+            </div>
+          </div>
+
+          <textarea
+            id="workbench-resume-input"
+            rows={10}
+            value={profile.resumeText}
+            onChange={(e) => onUpdateProfile({ resumeText: e.target.value, presetId: null })}
+            placeholder="Paste your resume bullets, systems owned, and measurable outcomes..."
+            className="w-full rounded-sm border border-hairline-strong bg-surface/55 p-3.5 font-sans text-xs sm:text-[13px] leading-relaxed text-ink placeholder:text-muted/60 focus:border-terracotta focus:bg-paper focus:outline-none"
+          />
+        </div>
+
+        {/* Target JD Intake */}
+        <div className="space-y-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <label
+              htmlFor="workbench-jd-input"
+              className="font-mono text-[11px] uppercase tracking-wider text-muted"
+            >
+              03 · Target Job Description
+            </label>
+            <div className="flex items-center gap-2">
+              <span className="font-mono text-[11px] tabular-nums text-muted">
+                {countWords(profile.jobDescriptionText)} words
+              </span>
+              <input
+                ref={jdFileInputRef}
+                type="file"
+                accept=".txt,.md,text/plain,text/markdown"
+                onChange={(e) =>
+                  handleTextFileUpload(e, 'jobDescriptionText', 'Target Job Description')
+                }
+                className="sr-only"
+                aria-label="Upload job description text or markdown file"
+              />
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => jdFileInputRef.current?.click()}
+              >
+                <Upload className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Upload .txt / .md</span>
+              </Button>
+            </div>
+          </div>
+
+          <textarea
+            id="workbench-jd-input"
+            rows={10}
+            value={profile.jobDescriptionText}
+            onChange={(e) =>
+              onUpdateProfile({ jobDescriptionText: e.target.value, presetId: null })
+            }
+            placeholder="Paste the target role requirements, responsibilities, and evaluation criteria..."
+            className="w-full rounded-sm border border-hairline-strong bg-surface/55 p-3.5 font-sans text-xs sm:text-[13px] leading-relaxed text-ink placeholder:text-muted/60 focus:border-terracotta focus:bg-paper focus:outline-none"
+          />
+        </div>
+      </div>
+
+      {uploadStatus ? (
+        <p className="rounded-sm border border-hairline bg-surface px-3 py-2 font-mono text-xs text-ink">
+          {uploadStatus}
+        </p>
+      ) : null}
+
+      {/* Run Analysis CTA Footer */}
+      <div className="flex flex-col gap-3 border-t border-hairline pt-4 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-xs text-muted">
+          {canRunAnalysis
+            ? 'Cross-references your resume metrics against JD requirements to surface missing proof and tailored probes.'
+            : 'Provide at least a short resume excerpt and target job description (20+ characters each) to run analysis.'}
+        </p>
+        <Button
+          variant="primary"
+          size="lg"
+          onClick={onRunGapAnalysis}
+          disabled={!canRunAnalysis || isAnalyzing}
+        >
+          <SlidersHorizontal className="h-4 w-4" aria-hidden="true" />
+          <span>{isAnalyzing ? 'Analyzing Resume & JD…' : 'Run gap analysis'}</span>
+        </Button>
+      </div>
+    </HairlinePanel>
+  );
+}
