@@ -1,9 +1,9 @@
 # Project State & Milestone Tracker (`STATE.md`)
 
 ## Current Phase
-- **Active Phase**: Full Platform Phase 3 Complete — Verified & Rated **9.25 / 10** (`@verifier`)
-- **Website Build Status**: Complete Indian-placement, multilingual, low-bandwidth, coding/whiteboard & placement analytics platform verified across all 9 routes
-- **Overall Verification Status**: `tsc --noEmit` (0 errors), `eslint .` (0 errors, 0 warnings), `vitest run` (45/45 pass across 4 test suites), `vite build` (pass, 966ms), Live Browser Desktop (`1440x900`), Mobile (`390x844`), and `Slow 3G` verified (0 console/page/network errors)
+- **Active Phase**: Huru.ai UX Upgrade & Backend Status Audit Complete -> Verified on Desktop (`1440x900`) & Mobile (`390x844`)
+- **Website Build Status**: Upgraded quick-start (`/session?autostart=1`, Workbench Quick-Launch Bar), calm collapsed `/session` room, 3-row Per-Answer Diagnostic Ledger + Instant Redo with voice dictation, and click-only `BackendStatusBadge` + `vercel.json` `/api/` exclusion
+- **Overall Verification Status**: `tsc --noEmit` (0 errors), `eslint .` (0 errors, 0 warnings), `vitest run` (45/45 pass), `vite build` (pass), `/browser` Desktop & Mobile verified (0 console errors on normal navigation, 0 horizontal overflow)
 
 ## Completed Milestones
 - [x] **Phase 0**: Inspected Git repository (`main`, `origin` `https://github.com/anvidev01/mockinterview.git`), created `GEMINI.md` and `docs/memory/` (`7ac4c16`, synced in `fbceaed`)
@@ -44,6 +44,22 @@
 - `636e80e` — `docs(state): record Vercel production deployment on main`
 - `ce6b150` — `feat(arch): add platform Phase 1 architecture, Indian placement contracts, and route shell`
 - `c2a1eca` — `feat(platform): build Indian placement, multilingual studio, coding/whiteboard, and analytics modules`
+- `cd76156` — `fix(platform): resolve hydration races, retake scoring parity, and CGPA audit overrides`
+
+### Backend Status Audit & Huru UX Upgrade Log
+- **Backend Audit (`@backend-checker`)**:
+  - **Live / Working**: All 9 client routes run deterministically via `StudioEngineProvider` (`mode: 'phase1-local-simulation'`) and `window.localStorage` (`7` `STORAGE_KEYS` namespaces); `interviewDto.adapter.ts` REST/SSE mappers are staged and ready.
+  - **Unconfigured / Offline**: Zero `api/`, `server/`, `backend/`, or `.env*` files exist; nothing listening on `localhost:8000` (`vite.config.ts` `/api` proxy target).
+  - **Fixed Integration Gap**: Updated `vercel.json` rewrite to `"/((?!api/).*)"` so future `/api/*` endpoints aren't intercepted by SPA HTML rewrite; added `src/vite-env.d.ts` + `resolveStudioRuntimeConfig` in `StudioEngineProvider.tsx` + `BackendStatusBadge.tsx` (explicit click-only `Probe /api/health`, zero background 404/500 console noise).
+- **Frontend UX Upgrades (`@ux-researcher` -> `@frontend-builder`)**:
+  - `HomePage.tsx` + `SessionPage.tsx`: `/session?autostart=1` auto-launches `Q01` in 1 click.
+  - `HeroMicroSimulator.tsx`: Replaced `Sparkles` with `SlidersHorizontal`; added direct `"Start 3-question round"` launch inside Custom Resume+JD mode.
+  - `WorkbenchPage.tsx` + `IntakeForm.tsx`: Added compact `divide-x` Quick-Launch Bar below `IntakeForm` and local `.txt/.md` clarification note.
+  - `SessionSetupBar.tsx`, `InterviewerStage.tsx`, `TelemetryStrip.tsx`: Collapsed setup & telemetry to 1-line toggles during active drafting and removed duplicate prompt text from `InterviewerStage`.
+  - `DebriefPage.tsx` + `MicroRetakePanel.tsx`: Added horizontally scrollable mobile Question Switcher, flat 3-row Per-Answer Diagnostic Ledger (`What Worked` / `One Thing to Fix` / `Stronger Answer Rewrite` + `Instant Redo (90s)`), `"Load Attempt 1 draft"`, and `useLocaleDictation` voice input.
+- **Browser Verification (`/browser` on `http://localhost:4173/`, fresh isolated context)**:
+  - **0 console errors, 0 uncaught page errors, 0 failed network requests** across normal navigation (`/`, `/session`, `/debrief`, `/workbench`).
+  - Verified `/session?autostart=1`, collapsed `SessionSetupBar` & `TelemetryStrip`, 3-row Diagnostic Ledger, `Instant Redo (90s)` Attempt 1 (`26`) -> Attempt 2 (`86`, `+60`), `BackendStatusBadge` graceful offline probe, and `390x844` mobile layout with zero horizontal overflow.
 
 ### Platform Phase 3 Verification & `/goal` Polish
 - `npm run typecheck` (`tsc --noEmit`): passed (0 errors).

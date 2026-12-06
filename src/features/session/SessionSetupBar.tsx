@@ -63,70 +63,46 @@ export function SessionSetupBar({
       className="border border-hairline-strong bg-surface-raised rounded-[4px] divide-y divide-hairline overflow-hidden"
       aria-label="Session studio configuration"
     >
-      {/* Compact summary header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 bg-surface px-4 py-2.5 sm:px-5">
-        <div className="flex flex-wrap items-center gap-2 text-xs">
-          <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-wider text-terracotta font-semibold">
-            <SlidersHorizontal className="h-3 w-3" />
-            Studio Calibration
-          </span>
-          <span className="font-mono text-[11px] border border-hairline bg-paper px-2 py-0.5 rounded-[2px] text-ink">
-            {activeFormat.label}
-          </span>
-          <span className="font-mono text-[11px] border border-hairline bg-paper px-2 py-0.5 rounded-[2px] text-muted">
-            {activePersonality.label}
-          </span>
-          <span
-            className={cn(
-              'font-mono text-[11px] border px-2 py-0.5 rounded-[2px]',
-              difficultyTransition.direction === 'escalated'
-                ? 'border-terracotta/40 bg-accent-soft text-terracotta'
-                : difficultyTransition.direction === 'eased'
-                  ? 'border-amber/40 bg-amber-soft text-amber'
-                  : 'border-hairline bg-paper text-ink'
-            )}
-            title={difficultyTransition.reason}
-          >
-            {activeDifficulty.label}
-            {difficultyTransition.direction !== 'held'
-              ? ` (${difficultyTransition.direction})`
-              : ''}
-          </span>
-          <span className="font-mono text-[11px] border border-hairline bg-paper px-2 py-0.5 rounded-[2px] text-muted">
-            {activeLocale.label}
-          </span>
+      {/* Crisp 1-line collapsed summary header */}
+      <div className="flex items-center justify-between gap-3 bg-surface px-4 py-2 sm:px-5">
+        <div className="flex items-center gap-2 min-w-0 text-xs">
+          <SlidersHorizontal className="h-3.5 w-3.5 shrink-0 text-terracotta" aria-hidden="true" />
+          <p className="font-mono text-[11px] text-ink truncate">
+            {activeFormat.label} · {activePersonality.label} · {activeLocale.label} ·{' '}
+            <span
+              className={cn(
+                difficultyTransition.direction === 'escalated'
+                  ? 'text-terracotta font-medium'
+                  : difficultyTransition.direction === 'eased'
+                    ? 'text-amber font-medium'
+                    : 'text-ink'
+              )}
+              title={difficultyTransition.reason}
+            >
+              {activeDifficulty.label}
+              {difficultyTransition.direction !== 'held'
+                ? ` (${difficultyTransition.direction})`
+                : ''}
+            </span>
+            {bandwidthState.isLowBandwidth ? (
+              <span className="text-amber font-medium"> · Data-Saver</span>
+            ) : null}
+          </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
-          <button
-            type="button"
-            onClick={() => onToggleDataSaver(!manualDataSaver)}
-            aria-pressed={bandwidthState.isLowBandwidth}
-            className={cn(
-              'inline-flex items-center gap-1.5 rounded-[4px] border px-2.5 py-1 font-mono text-[11px] transition-colors cursor-pointer',
-              bandwidthState.isLowBandwidth
-                ? 'border-amber bg-amber-soft text-amber font-medium'
-                : 'border-hairline-strong bg-paper text-muted hover:text-ink'
-            )}
-          >
-            <WifiOff className="h-3 w-3" />
-            {bandwidthState.isLowBandwidth ? 'Data-Saver On' : 'Data-Saver'}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setExpanded((prev) => !prev)}
-            aria-expanded={expanded}
-            className="inline-flex items-center gap-1 rounded-[4px] border border-hairline-strong bg-paper px-2.5 py-1 font-mono text-[11px] text-ink hover:bg-surface cursor-pointer"
-          >
-            {expanded ? 'Hide Controls' : 'Configure Round'}
-            {expanded ? (
-              <ChevronUp className="h-3 w-3 text-terracotta" />
-            ) : (
-              <ChevronDown className="h-3 w-3 text-terracotta" />
-            )}
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={() => setExpanded((prev) => !prev)}
+          aria-expanded={expanded}
+          className="inline-flex shrink-0 items-center gap-1 rounded-[4px] border border-hairline-strong bg-paper px-2.5 py-1 font-mono text-[11px] text-ink hover:bg-surface cursor-pointer"
+        >
+          <span>{expanded ? 'Close Studio' : 'Adjust Studio'}</span>
+          {expanded ? (
+            <ChevronUp className="h-3 w-3 text-terracotta" aria-hidden="true" />
+          ) : (
+            <ChevronDown className="h-3 w-3 text-terracotta" aria-hidden="true" />
+          )}
+        </button>
       </div>
 
       {bandwidthState.statusNotice ? (
@@ -142,7 +118,27 @@ export function SessionSetupBar({
       ) : null}
 
       {expanded ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-hairline bg-paper">
+        <div className="divide-y divide-hairline bg-paper">
+          <div className="flex flex-wrap items-center justify-between gap-2 bg-surface/60 px-4 py-2 sm:px-5">
+            <span className="font-mono text-[10px] uppercase tracking-wider text-subtle">
+              Studio Calibration Controls
+            </span>
+            <button
+              type="button"
+              onClick={() => onToggleDataSaver(!manualDataSaver)}
+              aria-pressed={bandwidthState.isLowBandwidth}
+              className={cn(
+                'inline-flex items-center gap-1.5 rounded-[4px] border px-2.5 py-1 font-mono text-[11px] transition-colors cursor-pointer',
+                bandwidthState.isLowBandwidth
+                  ? 'border-amber bg-amber-soft text-amber font-medium'
+                  : 'border-hairline-strong bg-paper text-muted hover:text-ink'
+              )}
+            >
+              <WifiOff className="h-3 w-3" aria-hidden="true" />
+              {bandwidthState.isLowBandwidth ? 'Data-Saver On' : 'Data-Saver'}
+            </button>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-hairline bg-paper">
           {/* Format + Company */}
           <div className="p-4 space-y-3">
             <div className="space-y-1">
@@ -330,6 +326,7 @@ export function SessionSetupBar({
               </div>
             </div>
           </div>
+        </div>
         </div>
       ) : null}
     </section>

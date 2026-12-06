@@ -1,12 +1,13 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, RotateCcw } from 'lucide-react';
 import { useStudioEngine } from '@/app/StudioEngineProvider';
 import { useDebriefReport } from '@/domains/analytics/hooks/useDebriefReport';
 import { getHireCalibration } from '@/domains/interview/engine/rubricScorer';
 import { useInterviewSession } from '@/domains/interview/hooks/useInterviewSession';
 import type { SubmitRetakeResult } from '@/domains/interview/hooks/useMicroRetake';
 import { ROLE_PRESETS } from '@/domains/interview/repositories/presets';
+import { getLocaleConfig } from '@/domains/studio/catalog/localeCatalog';
 import type {
   AnswerAttempt,
   CandidateProfile,
@@ -63,6 +64,8 @@ export function DebriefPage() {
     ROLE_PRESETS[0]!.id
   );
   const [isLoadingSample, setIsLoadingSample] = useState(false);
+  const [openRetakeSignal, setOpenRetakeSignal] = useState(0);
+  const microRetakeRef = useRef<HTMLDivElement | null>(null);
 
   const selectedSamplePreset = useMemo(
     () => ROLE_PRESETS.find((p) => p.id === selectedSamplePresetId) ?? ROLE_PRESETS[0]!,
@@ -294,6 +297,33 @@ export function DebriefPage() {
   const hasRemainingQuestions =
     session.status !== 'completed' && answeredQuestions.length < totalRoadmap;
 
+  const activeLocaleEntry = getLocaleConfig(
+    session.studioConfig?.locale ?? session.profile.practiceLocale ?? 'en-IN'
+  );
+
+  const strongAnnotation = displayedAttempt.rubric.annotations.find(
+    (a) => a.tag === 'strong-ownership'
+  );
+  const topAxis = [...displayedAttempt.rubric.axes].sort((a, b) => b.score - a.score)[0];
+  const whatWorkedText = strongAnnotation
+    ? `${strongAnnotation.label}: ${strongAnnotation.coachingNote}`
+    : topAxis && topAxis.score >= 60
+      ? `${topAxis.label} (${topAxis.score}/100): ${topAxis.summary}`
+      : 'Responded on topic to the interview prompt. Build on this opening with clear "I" ownership and one verified number.';
+
+  const negativeAnnotation = displayedAttempt.rubric.annotations.find(
+    (a) => a.tag !== 'strong-ownership'
+  );
+  const oneThingToFixText = negativeAnnotation
+    ? `${negativeAnnotation.label}: ${negativeAnnotation.coachingNote}`
+    : displayedAttempt.rubric.missedResumeOpportunity ??
+      displayedAttempt.rubric.retakeConstraintPrompt;
+
+  const handleTriggerInstantRedo = () => {
+    setOpenRetakeSignal((prev) => prev + 1);
+    microRetakeRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
   return (
     <PageShell>
       <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 lg:px-8 space-y-8">
@@ -348,7 +378,11 @@ export function DebriefPage() {
 
           {/* Question Switcher */}
           <div className="no-print flex flex-wrap items-center justify-between gap-3 pt-1">
-            <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Answered questions">
+            <div
+              className="flex flex-nowrap sm:flex-wrap items-center gap-2 overflow-x-auto pb-1 sm:pb-0 max-w-full"
+              role="tablist"
+              aria-label="Answered questions"
+            >
               {answeredQuestions.map((question, idx) => {
                 const isSelected = question.id === activeQuestion.id;
                 const qAttempt2 = session.attempts.find(
@@ -371,7 +405,7 @@ export function DebriefPage() {
                       setViewedAttemptNumber(qAttempt2 ? 2 : 1);
                     }}
                     className={cn(
-                      'inline-flex items-center gap-2 rounded-[4px] border px-3 py-1.5 text-xs transition-colors cursor-pointer',
+                      'inline-flex shrink-0 items-center gap-2 rounded-[4px] border px-3 py-1.5 text-xs transition-colors cursor-pointer',
                       isSelected
                         ? 'border-terracotta bg-surface-raised text-ink font-medium'
                         : 'border-hairline bg-surface text-muted hover:text-ink hover:border-hairline-strong'
@@ -452,6 +486,65 @@ export function DebriefPage() {
           </div>
         </section>
 
+        {/* Per-Answer Diagnostic Ledger */}
+        <section
+          aria-label="Per-answer diagnostic ledger"
+          className="border border-hairline-strong bg-surface-raised rounded-[4px] divide-y divide-hairline overflow-hidden"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3 bg-surface px-5 py-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="font-mono text-[10px] uppercase tracking-wider text-terracotta font-semibold">
+                Per-Answer Diagnostic Ledger
+              </span>
+              <span className="font-mono text-[11px] tabular-nums text-subtle">
+                Attempt {displayedAttempt.attemptNumber} · {displayedAttempt.rubric.overallScore}/100
+              </span>
+            </div>
+            <Button
+              variant="primary"
+              size="sm"
+              className="no-print"
+              onClick={handleTriggerInstantRedo}
+            >
+              <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Instant Redo (90s)</span>
+            </Button>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-12 divide-y md:divide-y-0 md:divide-x divide-hairline bg-paper">
+            <div className="md:col-span-3 px-5 py-3.5 bg-surface/50">
+              <span className="font-mono text-[11px] uppercase tracking-wider text-forest font-semibold">
+                What Worked
+              </span>
+            </div>
+            <div className="md:col-span-9 px-5 py-3.5 text-sm leading-relaxed text-ink">
+              {whatWorkedText}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-12 divide-y md:divide-y-0 md:divide-x divide-hairline bg-paper">
+            <div className="md:col-span-3 px-5 py-3.5 bg-surface/50">
+              <span className="font-mono text-[11px] uppercase tracking-wider text-crimson font-semibold">
+                One Thing to Fix
+              </span>
+            </div>
+            <div className="md:col-span-9 px-5 py-3.5 text-sm leading-relaxed text-ink">
+              {oneThingToFixText}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-12 divide-y md:divide-y-0 md:divide-x divide-hairline bg-paper">
+            <div className="md:col-span-3 px-5 py-3.5 bg-surface/50">
+              <span className="font-mono text-[11px] uppercase tracking-wider text-ink font-semibold">
+                Stronger Answer Rewrite
+              </span>
+            </div>
+            <div className="md:col-span-9 px-5 py-3.5 font-editorial text-[16px] leading-relaxed text-ink">
+              &ldquo;{displayedAttempt.rubric.strongerRewrite}&rdquo;
+            </div>
+          </div>
+        </section>
+
         {/* Asymmetric 5/7 Scorecard + Cited Transcript Split */}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
           <div className="lg:col-span-5">
@@ -481,13 +574,18 @@ export function DebriefPage() {
         {report ? <ActionableStepsPanel report={report} /> : null}
 
         {/* 90-Second Micro-Retake Panel */}
-        <MicroRetakePanel
-          question={activeQuestion}
-          attempt1={attempt1}
-          attempt2={attempt2}
-          delta={activeDelta}
-          onRetakeSaved={handleRetakeSaved}
-        />
+        <div ref={microRetakeRef} id="micro-retake-panel">
+          <MicroRetakePanel
+            question={activeQuestion}
+            attempt1={attempt1}
+            attempt2={attempt2}
+            delta={activeDelta}
+            externalOpenSignal={openRetakeSignal}
+            speechLang={activeLocaleEntry.speechRecognitionLang}
+            alternateSpeechLang={activeLocaleEntry.alternateSpeechLang}
+            onRetakeSaved={handleRetakeSaved}
+          />
+        </div>
       </div>
     </PageShell>
   );

@@ -598,6 +598,10 @@ export function IntakeForm({
             </div>
           </div>
 
+          <p className="font-mono text-[10px] text-subtle">
+            Local .txt/.md parsing only; paste text from PDF/DOCX resumes.
+          </p>
+
           <textarea
             id="workbench-resume-input"
             rows={10}

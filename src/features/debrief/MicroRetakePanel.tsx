@@ -1,9 +1,10 @@
-import { useEffect, useState, type KeyboardEvent } from 'react';
-import { CornerDownLeft, RotateCcw } from 'lucide-react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { CornerDownLeft, Mic, MicOff, RotateCcw } from 'lucide-react';
 import {
   useMicroRetake,
   type SubmitRetakeResult,
 } from '@/domains/interview/hooks/useMicroRetake';
+import { useLocaleDictation } from '@/domains/studio/hooks/useLiveCaptions';
 import type {
   AnswerAttempt,
   CitationTagKind,
@@ -28,6 +29,9 @@ interface MicroRetakePanelProps {
   attempt1: AnswerAttempt;
   attempt2: AnswerAttempt | null;
   delta: RetakeDelta | null;
+  externalOpenSignal?: number;
+  speechLang?: string;
+  alternateSpeechLang?: string;
   onRetakeSaved?: (result: SubmitRetakeResult) => void;
 }
 
@@ -38,6 +42,9 @@ export function MicroRetakePanel({
   attempt1,
   attempt2,
   delta,
+  externalOpenSignal = 0,
+  speechLang = 'en-IN',
+  alternateSpeechLang,
   onRetakeSaved,
 }: MicroRetakePanelProps) {
   const { isEvaluating, error, submitRetake } = useMicroRetake();
@@ -45,12 +52,56 @@ export function MicroRetakePanel({
   const [isDrilling, setIsDrilling] = useState(false);
   const [elapsedSeconds, setElapsedSeconds] = useState(0);
   const [retakeText, setRetakeText] = useState('');
+  const [preferAlternateLang, setPreferAlternateLang] = useState(false);
+
+  const resolvedLang =
+    preferAlternateLang && alternateSpeechLang ? alternateSpeechLang : speechLang;
+
+  const {
+    isSupported: isSpeechSupported,
+    isListening,
+    transcript,
+    error: speechError,
+    startListening,
+    stopListening,
+    resetTranscript,
+  } = useLocaleDictation(resolvedLang);
+
+  const dictationBaseRef = useRef<string>('');
+  const lastAppliedTranscriptRef = useRef<string>('');
+  const lastOpenSignalRef = useRef<number>(externalOpenSignal);
 
   useEffect(() => {
+    stopListening();
+    resetTranscript();
+    dictationBaseRef.current = '';
+    lastAppliedTranscriptRef.current = '';
     setIsDrilling(false);
     setElapsedSeconds(0);
     setRetakeText('');
-  }, [question.id]);
+  }, [question.id, stopListening, resetTranscript]);
+
+  useEffect(() => {
+    if (externalOpenSignal > 0 && externalOpenSignal !== lastOpenSignalRef.current) {
+      lastOpenSignalRef.current = externalOpenSignal;
+      stopListening();
+      resetTranscript();
+      dictationBaseRef.current = '';
+      lastAppliedTranscriptRef.current = '';
+      setElapsedSeconds(0);
+      setRetakeText('');
+      setIsDrilling(true);
+    }
+  }, [externalOpenSignal, stopListening, resetTranscript]);
+
+  useEffect(() => {
+    if (!transcript || transcript === lastAppliedTranscriptRef.current) {
+      return;
+    }
+    lastAppliedTranscriptRef.current = transcript;
+    const base = dictationBaseRef.current;
+    setRetakeText(base ? `${base} ${transcript}` : transcript);
+  }, [transcript]);
 
   useEffect(() => {
     if (!isDrilling) return;
@@ -61,18 +112,37 @@ export function MicroRetakePanel({
   }, [isDrilling]);
 
   const handleStartDrill = () => {
+    stopListening();
+    resetTranscript();
+    dictationBaseRef.current = '';
+    lastAppliedTranscriptRef.current = '';
     setElapsedSeconds(0);
     setRetakeText('');
     setIsDrilling(true);
   };
 
   const handleCancelDrill = () => {
+    stopListening();
     setIsDrilling(false);
     setElapsedSeconds(0);
   };
 
+  const handleToggleDictation = () => {
+    if (isListening) {
+      stopListening();
+      return;
+    }
+    dictationBaseRef.current = retakeText.trim();
+    lastAppliedTranscriptRef.current = '';
+    resetTranscript();
+    startListening(resolvedLang);
+  };
+
   const handleSubmit = async () => {
     if (!retakeText.trim() || isEvaluating) return;
+    if (isListening) {
+      stopListening();
+    }
     const result = await submitRetake({
       questionId: question.id,
       answerText: retakeText.trim(),
@@ -159,14 +229,71 @@ export function MicroRetakePanel({
             >
               Attempt 2 Revision
             </label>
-            <button
-              type="button"
-              onClick={() => setRetakeText(attempt1.answerText)}
-              className="font-mono text-[11px] text-terracotta hover:underline cursor-pointer"
-            >
-              Load Attempt 1 text to edit
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              {alternateSpeechLang ? (
+                <button
+                  type="button"
+                  onClick={() => setPreferAlternateLang((prev) => !prev)}
+                  disabled={isListening || isEvaluating}
+                  className="rounded-[4px] border border-hairline bg-paper px-2 py-1 font-mono text-[10px] text-muted hover:text-ink disabled:opacity-50 cursor-pointer"
+                  title="Switch dictation recognition language"
+                >
+                  ASR: {resolvedLang}
+                </button>
+              ) : null}
+
+              <button
+                type="button"
+                onClick={handleToggleDictation}
+                disabled={!isSpeechSupported || isEvaluating}
+                aria-pressed={isListening}
+                className={cn(
+                  'inline-flex items-center gap-1.5 rounded-[4px] border px-2.5 py-1 font-mono text-[11px] transition-colors',
+                  !isSpeechSupported
+                    ? 'border-hairline bg-paper text-subtle cursor-not-allowed'
+                    : isListening
+                      ? 'border-terracotta bg-accent-soft text-terracotta cursor-pointer'
+                      : 'border-hairline-strong bg-paper text-ink hover:bg-surface cursor-pointer'
+                )}
+              >
+                {isListening ? (
+                  <>
+                    <MicOff className="h-3.5 w-3.5" aria-hidden="true" />
+                    Listening (Stop)
+                  </>
+                ) : (
+                  <>
+                    <Mic className="h-3.5 w-3.5" aria-hidden="true" />
+                    {isSpeechSupported ? 'Dictate via mic' : 'Mic unavailable'}
+                  </>
+                )}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  if (isListening) stopListening();
+                  setRetakeText(attempt1.answerText);
+                }}
+                disabled={isEvaluating}
+                className="font-mono text-[11px] text-terracotta hover:underline cursor-pointer"
+              >
+                Load Attempt 1 draft
+              </button>
+            </div>
           </div>
+
+          {isListening ? (
+            <p className="font-mono text-xs text-terracotta">
+              Dictating live into Attempt 2 below. Edit any technical terms before scoring.
+            </p>
+          ) : null}
+
+          {speechError ? (
+            <p className="text-xs text-crimson" role="status">
+              {speechError}
+            </p>
+          ) : null}
 
           <textarea
             id={`micro-retake-${question.id}`}

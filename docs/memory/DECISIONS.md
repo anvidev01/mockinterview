@@ -107,3 +107,11 @@
 - **Alternatives Researched**: Requiring a second adaptive follow-up turn during 90-second micro-retakes; removing follow-up bonus on Attempt 1.
 - **Rationale & Evidence**: Phase 3 `@verifier` caught Attempt 2 scoring lower (`85` vs `87`) solely due to lacking a follow-up turn, plus an async hydration race when deep-linking from `/tracker` to `/workbench` or opening `/session` with `technical` format.
 - **Trade-offs**: None; preserves 90-second single-turn retake speed while keeping scoring fair.
+
+## DEC-014: Huru.ai UX Flow Upgrades & Click-Only Backend Health Probe
+- **Date**: 2026-12-06
+- **Status**: Accepted
+- **Decision**: Adopt Huru.ai-inspired low-friction UX across `/`, `/workbench`, `/session`, and `/debrief` (`/session?autostart=1` direct round start, Workbench top Quick-Launch Bar, collapsed 1-line `SessionSetupBar` and `TelemetryStrip` defaults, and 3-row Per-Answer Diagnostic Ledger `What Worked / One Thing to Fix / Stronger Answer Rewrite` + `Instant Redo (90s)` with voice dictation), paired with click-only `/api/health` probing in `BackendStatusBadge` and `/api/` exclusion in `vercel.json`.
+- **Alternatives Researched**: Auto-probing `/api/health` on every page mount; leaving setup drawers expanded above the fold on mobile.
+- **Rationale & Evidence**: Auto-probing `/api/health` on static/preview hosts triggers browser 404/500 console errors; gating the probe behind an explicit button preserves zero-console-error compliance while surfacing real backend status (`Local Browser Engine · Phase 1` vs `Live API`).
+- **Trade-offs**: None; improves mobile scroll height and gives immediate clarity on Phase 1 local persistence vs Phase 2 API wiring.

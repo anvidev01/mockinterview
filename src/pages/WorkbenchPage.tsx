@@ -11,7 +11,9 @@ import { IntakeForm } from '@/features/workbench/IntakeForm';
 import { QuestionRoadmap } from '@/features/workbench/QuestionRoadmap';
 import { ResumeImproverPanel } from '@/features/workbench/ResumeImproverPanel';
 import { PageShell } from '@/shared/layout/PageShell';
+import { BackendStatusBadge } from '@/shared/ui/BackendStatusBadge';
 import { Button } from '@/shared/ui/Button';
+import { cn } from '@/shared/ui/cn';
 
 export function WorkbenchPage() {
   const navigate = useNavigate();
@@ -124,6 +126,7 @@ export function WorkbenchPage() {
               <span className="font-mono text-[11px] text-subtle">
                 Local browser storage · Zero-login calibration
               </span>
+              <BackendStatusBadge compact />
             </div>
             <h1 className="font-display font-bold text-3xl sm:text-4xl tracking-[-0.03em] text-ink leading-[1.06]">
               Map the discrepancies between your resume and the job description.
@@ -225,6 +228,56 @@ export function WorkbenchPage() {
             void runGapAnalysis();
           }}
         />
+
+        {/* Quick-Launch Bar */}
+        <section
+          aria-label="Quick-launch mock interview"
+          className="border border-hairline-strong bg-surface-raised rounded-[4px] grid grid-cols-1 divide-y divide-hairline md:grid-cols-12 md:divide-y-0 md:divide-x overflow-hidden"
+        >
+          <div className="md:col-span-3 px-4 py-3 flex items-center justify-between gap-2 bg-paper">
+            <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-subtle">
+              JD Match
+            </span>
+            <span
+              className={cn(
+                'font-mono text-base font-semibold tabular-nums',
+                !gapMatrix
+                  ? 'text-subtle'
+                  : gapMatrix.matchCoveragePercent >= 70
+                    ? 'text-forest'
+                    : gapMatrix.matchCoveragePercent >= 45
+                      ? 'text-amber'
+                      : 'text-crimson'
+              )}
+            >
+              {gapMatrix ? `${gapMatrix.matchCoveragePercent}%` : '--'}
+            </span>
+          </div>
+
+          <div className="md:col-span-5 px-4 py-3 flex items-center justify-between gap-2 bg-paper">
+            <span className="font-mono text-[10px] uppercase tracking-[0.08em] text-subtle">
+              Exposed Gaps
+            </span>
+            <span className="font-mono text-xs tabular-nums text-ink truncate">
+              {gapMatrix
+                ? `${gapMatrix.missingCount} missing · ${gapMatrix.underLeveragedCount} under-leveraged · ${gapMatrix.matchedCount} matched`
+                : 'Analyzing resume vs. JD...'}
+            </span>
+          </div>
+
+          <div className="md:col-span-4 px-4 py-2.5 flex items-center justify-end bg-surface">
+            <Button
+              variant="primary"
+              size="md"
+              className="w-full md:w-auto"
+              onClick={() => void handleStartSession()}
+              disabled={isStartingSession || isAnalyzing || !gapMatrix}
+            >
+              <span>{isStartingSession ? 'Starting Round...' : 'Start 3-Question Round'}</span>
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </Button>
+          </div>
+        </section>
 
         {/* Campus Compatibility & Claim Credibility Audit */}
         <ClaimCredibilityPanel

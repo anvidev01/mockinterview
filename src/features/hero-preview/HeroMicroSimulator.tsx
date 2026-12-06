@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowRight, Check, CornerDownRight, Play, Sparkles } from 'lucide-react';
+import { ArrowRight, Check, CornerDownRight, Play, SlidersHorizontal } from 'lucide-react';
 import { useStudioEngine } from '@/app/StudioEngineProvider';
 import {
   evaluateRequirementCoverage,
@@ -388,15 +388,26 @@ export function HeroMicroSimulator() {
                 placeholder="Target role title (e.g., Staff Backend Engineer)"
                 className="flex-1 min-w-[200px] rounded-[4px] border border-hairline-strong bg-paper px-2.5 py-1.5 text-xs text-ink placeholder:text-subtle focus:border-terracotta focus:outline-none"
               />
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => void handleAnalyzeCustomMatch()}
-                disabled={isAnalyzingMatch || !customResumeText.trim() || !customJdText.trim()}
-              >
-                <Sparkles className="h-3 w-3 text-terracotta" aria-hidden="true" />
-                <span>{isAnalyzingMatch ? 'Analyzing...' : 'Analyze match'}</span>
-              </Button>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => void handleAnalyzeCustomMatch()}
+                  disabled={isAnalyzingMatch || !customResumeText.trim() || !customJdText.trim()}
+                >
+                  <SlidersHorizontal className="h-3 w-3 text-terracotta" aria-hidden="true" />
+                  <span>{isAnalyzingMatch ? 'Analyzing...' : 'Analyze match'}</span>
+                </Button>
+                <Button
+                  variant="primary"
+                  size="sm"
+                  onClick={() => void handleStartFullRound()}
+                  disabled={isStartingSession || !customResumeText.trim() || !customJdText.trim()}
+                >
+                  <span>{isStartingSession ? 'Starting...' : 'Start 3-question round'}</span>
+                  <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                </Button>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">

@@ -13,9 +13,27 @@ export interface StudioEngineProviderProps {
   services?: Partial<StudioEngineServices>;
 }
 
-export function createDefaultStudioServices(): StudioEngineServices {
+export function resolveStudioRuntimeConfig(): {
+  apiBaseUrl: string;
+  useMockEngine: boolean;
+  mode: StudioEngineServices['mode'];
+} {
+  const apiBaseUrl = import.meta.env.VITE_API_BASE_URL?.trim() ?? '';
+  const useMockEnv = import.meta.env.VITE_USE_MOCK_ENGINE;
+  const isMockForced = useMockEnv === 'true';
+  const isLiveConfigured = Boolean(apiBaseUrl) && !isMockForced;
+
   return {
-    mode: 'phase1-local-simulation',
+    apiBaseUrl,
+    useMockEngine: !isLiveConfigured,
+    mode: isLiveConfigured ? 'phase2-live-api' : 'phase1-local-simulation',
+  };
+}
+
+export function createDefaultStudioServices(): StudioEngineServices {
+  const { mode } = resolveStudioRuntimeConfig();
+  return {
+    mode,
     gapAnalyzer: createLocalGapAnalyzer(),
     adaptiveInterviewer: createLocalAdaptiveInterviewer(),
     rubricEvaluator: createLocalRubricEvaluator(),

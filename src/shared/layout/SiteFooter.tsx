@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { BackendStatusBadge } from '@/shared/ui/BackendStatusBadge';
 
 export function SiteFooter() {
   return (
@@ -85,8 +86,9 @@ export function SiteFooter() {
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-t border-hairline pt-6 text-xs text-subtle">
+        <div className="mt-10 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-t border-hairline pt-6 text-xs text-subtle">
           <span>Mocklingo Studio: Deliberate Interview Practice</span>
+          <BackendStatusBadge compact />
           <span className="font-mono">Zero-login rehearsal • Cited 5-axis calibration</span>
         </div>
       </div>

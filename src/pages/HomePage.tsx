@@ -216,7 +216,7 @@ export function HomePage() {
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
                 <Link
-                  to="/session"
+                  to="/session?autostart=1"
                   className="inline-flex h-11 items-center justify-center gap-2 rounded-[4px] border border-hairline-strong bg-surface-raised px-5 text-sm font-medium text-ink hover:bg-surface transition-colors"
                 >
                   <span>Start 3-question session</span>

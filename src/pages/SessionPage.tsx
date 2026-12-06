@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowRight, RotateCcw } from 'lucide-react';
+import { useStudioEngine } from '@/app/StudioEngineProvider';
 import { useInterviewSession } from '@/domains/interview/hooks/useInterviewSession';
 import { useStudioWorkspace } from '@/domains/interview/hooks/useStudioWorkspace';
 import type { CandidateProfile } from '@/domains/interview/types/interview.types';
@@ -36,6 +37,8 @@ function buildBackendPresetProfile(): CandidateProfile {
 
 export function SessionPage() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const { sessionRepository } = useStudioEngine();
   const { startNewSession, isAnalyzing } = useStudioWorkspace();
   const {
     session,
@@ -58,6 +61,33 @@ export function SessionPage() {
 
   const sessionClockStartRef = useRef<number>(Date.now());
   const recordedPromptQuestionIdRef = useRef<string | null>(null);
+  const autostartTriggeredRef = useRef(false);
+
+  useEffect(() => {
+    if (searchParams.get('autostart') !== '1' || autostartTriggeredRef.current) {
+      return;
+    }
+    autostartTriggeredRef.current = true;
+
+    const nextParams = new URLSearchParams(searchParams);
+    nextParams.delete('autostart');
+    setSearchParams(nextParams, { replace: true });
+
+    void (async () => {
+      const existing = await sessionRepository.loadActiveSession();
+      if (existing) {
+        await refreshSession();
+        return;
+      }
+      setIsStartingPreset(true);
+      try {
+        await startNewSession(buildBackendPresetProfile());
+        await refreshSession();
+      } finally {
+        setIsStartingPreset(false);
+      }
+    })();
+  }, [searchParams, setSearchParams, sessionRepository, startNewSession, refreshSession]);
 
   const {
     studioConfig,
@@ -163,12 +193,12 @@ export function SessionPage() {
     recordInterviewerSegment,
   ]);
 
-  // Stream live draft text into live captions when candidate speaks or types
+  // Stream live draft text into live captions only during active mic dictation
   useEffect(() => {
-    if (draftAnswer.trim() && !isSpeakingPrompt) {
+    if (isMicListening && draftAnswer.trim() && !isSpeakingPrompt) {
       setLiveCandidateCaption(draftAnswer.trim());
     }
-  }, [draftAnswer, isSpeakingPrompt, setLiveCandidateCaption]);
+  }, [isMicListening, draftAnswer, isSpeakingPrompt, setLiveCandidateCaption]);
 
   // Run question timer only while drafting the primary response
   useEffect(() => {
@@ -398,6 +428,13 @@ export function SessionPage() {
           ? 'listening'
           : 'idle';
 
+  const liveStageCaption =
+    activeCaption &&
+    activeCaption.trim() !== framedPrompt.trim() &&
+    (isMicListening || (isSpeakingPrompt && Boolean(currentAttempt?.followUp)))
+      ? activeCaption
+      : '';
+
   return (
     <PageShell>
       <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 lg:px-8 space-y-5">
@@ -457,12 +494,13 @@ export function SessionPage() {
           onUpdateConfig={(patch) => void updateStudioConfig(patch)}
         />
 
-        {/* Editorial Interviewer Stage & Timestamped Live Captions */}
+        {/* Editorial Interviewer Presence Bar & Timestamped Live Log */}
         <InterviewerStage
           personality={personalityConfig}
           deliveryMode={effectiveDeliveryMode}
           interviewerState={interviewerState}
-          activeCaption={activeCaption || framedPrompt}
+          activeCaption={liveStageCaption}
+          framedPrompt={framedPrompt}
           segments={segments}
           speechSynthesisSupported={speechSynthesisSupported}
           isSpeakingPrompt={isSpeakingPrompt}
