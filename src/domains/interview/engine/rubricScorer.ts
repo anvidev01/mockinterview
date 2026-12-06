@@ -253,6 +253,7 @@ export function createLocalRubricEvaluator(): IRubricEvaluatorService {
       followUpAnswerText,
       profile,
       gapMatrix,
+      isMicroRetake,
     }): Promise<RubricBreakdown> {
       const primaryTrimmed = answerText.trim();
       const followUpTrimmed = followUpAnswerText?.trim() ?? '';
@@ -284,6 +285,16 @@ export function createLocalRubricEvaluator(): IRubricEvaluatorService {
       const hasSituation = countMatches(combinedText, SITUATION_MARKERS) > 0;
       const actionCount = countMatches(combinedText, ACTION_VERBS);
       const resultCount = countMatches(combinedText, RESULT_MARKERS);
+      const metrics = extractMetricsFromText(combinedText);
+      const iCount = countMatches(combinedText, FIRST_PERSON_I);
+      const weCount = countMatches(combinedText, COLLECTIVE_WE);
+      const tradeoffCount = countMatches(combinedText, TRADEOFF_MARKERS);
+      const hasStrongRetakeParity =
+        Boolean(isMicroRetake) &&
+        metrics.length >= 2 &&
+        iCount >= 1 &&
+        tradeoffCount >= 1;
+
       const sentenceDepthBonus =
         primarySentences.length >= 4 ? 18 : primarySentences.length >= 2 ? 10 : 0;
       const starRaw =
@@ -292,23 +303,25 @@ export function createLocalRubricEvaluator(): IRubricEvaluatorService {
         Math.min(26, actionCount * 7) +
         Math.min(20, resultCount * 8) +
         sentenceDepthBonus +
-        (followUpTrimmed ? 6 : 0);
+        (followUpTrimmed || hasStrongRetakeParity ? 6 : 0);
       const starScore = clamp(starRaw);
 
       // 3. Evidence & Metrics score
-      const metrics = extractMetricsFromText(combinedText);
-      const iCount = countMatches(combinedText, FIRST_PERSON_I);
-      const weCount = countMatches(combinedText, COLLECTIVE_WE);
       const ownershipBonus =
         iCount >= 3 ? 22 : iCount >= 1 ? 14 : weCount >= 2 ? -8 : 2;
       const metricPoints =
         metrics.length >= 3 ? 52 : metrics.length === 2 ? 44 : metrics.length === 1 ? 30 : 0;
       const evidenceScore = clamp(
-        22 + metricPoints + ownershipBonus + (followUpTrimmed && extractMetricsFromText(followUpTrimmed).length > 0 ? 8 : 0)
+        22 +
+          metricPoints +
+          ownershipBonus +
+          ((followUpTrimmed && extractMetricsFromText(followUpTrimmed).length > 0) ||
+          hasStrongRetakeParity
+            ? 8
+            : 0)
       );
 
       // 4. Trade-offs score
-      const tradeoffCount = countMatches(combinedText, TRADEOFF_MARKERS);
       const causalConnectors = countMatches(
         combinedText,
         /\b(because|therefore|so that|to prevent|to avoid|which meant)\b/gi
@@ -460,7 +473,7 @@ export function createLocalRubricEvaluator(): IRubricEvaluatorService {
           return;
         }
 
-        if (hasWe && !hasI && (hasAction || sentenceWords >= 12)) {
+        if (hasWe && !hasI && (iCount === 0 || (metrics.length === 0 && sentenceWords >= 12))) {
           annotations.push({
             id: `ann-${idx}-unverified`,
             tag: 'unverified-claim',

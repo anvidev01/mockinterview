@@ -66,7 +66,9 @@ export function ReadinessMilestoneStrip({
             </span>
             <span className="font-mono text-xs text-muted">logged</span>
           </div>
-          <p className="text-xs text-muted">Scored answers + roadmap tasks</p>
+          <p className="text-xs text-muted tabular-nums">
+            Scored answers + roadmap tasks · <span className="font-mono font-medium text-ink">{readiness.xp} XP</span>
+          </p>
         </div>
 
         <div className="p-5 space-y-1">

@@ -49,6 +49,7 @@ export function useStudioWorkspace(): UseStudioWorkspaceResult {
 
   const profileRef = useRef(profile);
   profileRef.current = profile;
+  const hasUserMutatedRef = useRef(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -70,14 +71,19 @@ export function useStudioWorkspace(): UseStudioWorkspaceResult {
 
         if (existingSession) {
           setActiveSession(existingSession);
-          setProfile(existingSession.profile);
-          setGapMatrix(existingSession.gapMatrix);
+          if (!hasUserMutatedRef.current) {
+            setProfile(existingSession.profile);
+            profileRef.current = existingSession.profile;
+            setGapMatrix(existingSession.gapMatrix);
+          }
           return;
         }
 
-        const initialMatrix = await gapAnalyzer.analyzeProfile(profileRef.current);
-        if (!cancelled) {
-          setGapMatrix(initialMatrix);
+        if (!hasUserMutatedRef.current) {
+          const initialMatrix = await gapAnalyzer.analyzeProfile(profileRef.current);
+          if (!cancelled && !hasUserMutatedRef.current) {
+            setGapMatrix(initialMatrix);
+          }
         }
       } catch (err) {
         if (!cancelled) {
@@ -110,6 +116,7 @@ export function useStudioWorkspace(): UseStudioWorkspaceResult {
 
   const runGapAnalysis = useCallback(
     async (overrideProfile?: CandidateProfile): Promise<GapMatrix | null> => {
+      hasUserMutatedRef.current = true;
       const targetProfile = overrideProfile ?? profileRef.current;
       if (!targetProfile.resumeText.trim() || !targetProfile.jobDescriptionText.trim()) {
         setError('Provide both a resume and a target job description to analyze gaps.');
@@ -141,6 +148,7 @@ export function useStudioWorkspace(): UseStudioWorkspaceResult {
         setError(`Unknown preset "${presetId}"`);
         return null;
       }
+      hasUserMutatedRef.current = true;
       const nextProfile = presetToProfile(found);
       setProfile(nextProfile);
       profileRef.current = nextProfile;
@@ -150,6 +158,7 @@ export function useStudioWorkspace(): UseStudioWorkspaceResult {
   );
 
   const updateProfile = useCallback((patch: Partial<CandidateProfile>) => {
+    hasUserMutatedRef.current = true;
     setError(null);
     setProfile((prev) => {
       const next = { ...prev, ...patch };

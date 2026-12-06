@@ -51,7 +51,9 @@ function hasMetric(line: string): boolean {
 function isHeaderOnlyLine(line: string): boolean {
   return (
     /^(?:education|experience|projects|skills|certifications|summary|achievements)\s*:?$/i.test(line) ||
-    (/(?:cgpa|b\.?tech|university|college|institute)\b/i.test(line) && line.split(/\s+/).length <= 12)
+    /^(?:certifications|skills|coursework)\s*:/i.test(line) ||
+    (/(?:cgpa|b\.?tech|b\.?e\.?|university|college|institute)\b/i.test(line) && line.split(/\s+/).length <= 14) ||
+    /\((?:19|20)\d{2}\s*[–-]\s*(?:present|current|(?:19|20)\d{2})\)/i.test(line)
   );
 }
 
@@ -81,8 +83,12 @@ function buildImprovedBullet(
     reasons.push('Reframed generic clone label into concrete architectural scope');
   }
 
-  // Inject one relevant missing JD keyword naturally if not already present
-  const candidateKeyword = missingSkills[index % Math.max(1, missingSkills.length)];
+  // Inject one relevant missing JD keyword naturally if not already present (avoid forcing OS/DBMS onto ML lines)
+  const isMlLine = /\b(?:ml|ai|model|classifier|prediction|accuracy|pytorch|tensorflow)\b/i.test(text);
+  const eligibleKeywords = isMlLine
+    ? missingSkills.filter((k) => !['OS', 'Computer Networks', 'OOP'].includes(k))
+    : missingSkills;
+  const candidateKeyword = eligibleKeywords[index % Math.max(1, eligibleKeywords.length)];
   if (candidateKeyword && !text.toLowerCase().includes(candidateKeyword.toLowerCase())) {
     if (candidateKeyword === 'PostgreSQL' || candidateKeyword === 'DBMS' || candidateKeyword === 'SQL') {
       text = `${text.replace(/\.$/, '')} backed by indexed ${candidateKeyword} queries`;
@@ -96,8 +102,12 @@ function buildImprovedBullet(
       text = `${text.replace(/\.$/, '')} verified by automated ${candidateKeyword} checks`;
       addedKeywords.push(candidateKeyword);
       reasons.push(`Added ${candidateKeyword} engineering hygiene proof`);
+    } else if (candidateKeyword === 'OS' || candidateKeyword === 'Computer Networks') {
+      text = `${text.replace(/\.$/, '')} considering ${candidateKeyword} resource constraints`;
+      addedKeywords.push(candidateKeyword);
+      reasons.push(`Aligned phrasing with JD skill: ${candidateKeyword}`);
     } else {
-      text = `${text.replace(/\.$/, '')} applying ${candidateKeyword} practices`;
+      text = `${text.replace(/\.$/, '')} incorporating ${candidateKeyword} principles`;
       addedKeywords.push(candidateKeyword);
       reasons.push(`Aligned phrasing with JD skill: ${candidateKeyword}`);
     }

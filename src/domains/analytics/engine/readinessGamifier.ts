@@ -10,6 +10,7 @@ export interface ReadinessBadge {
 
 export interface ReadinessMetrics {
   readinessScore: number; // 0-100
+  xp: number;
   practiceStreakDays: number;
   completedDrills: number;
   retakeImprovementPoints: number;
@@ -170,8 +171,12 @@ export function computeReadinessMetrics(params: {
     },
   ];
 
+  const earnedBadgeCount = badges.filter((b) => b.earned).length;
+  const xp = completedDrills * 35 + retakeImprovementPoints * 4 + earnedBadgeCount * 50;
+
   return {
     readinessScore,
+    xp,
     practiceStreakDays,
     completedDrills,
     retakeImprovementPoints,

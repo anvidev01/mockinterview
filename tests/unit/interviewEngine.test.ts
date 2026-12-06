@@ -583,4 +583,84 @@ describe('Interview Hooks & StudioEngineProvider', () => {
     expect(result.current.error).toMatch(/unavailable/i);
     expect(result.current.isListening).toBe(false);
   });
+
+  it('prevents hydrateWorkspace from overwriting user/tracker updates made before mount resolution', async () => {
+    const preset = ROLE_PRESETS[0]!;
+    const matrix = await createLocalGapAnalyzer().analyzeProfile({
+      presetId: preset.id,
+      roleTitle: preset.title,
+      seniority: preset.seniority,
+      roundType: preset.roundType,
+      resumeText: preset.resumeText,
+      jobDescriptionText: preset.jobDescriptionText,
+    });
+    await createLocalSessionRepository().saveActiveSession({
+      id: 'existing-1',
+      profile: {
+        presetId: preset.id,
+        roleTitle: preset.title,
+        seniority: preset.seniority,
+        roundType: preset.roundType,
+        resumeText: preset.resumeText,
+        jobDescriptionText: preset.jobDescriptionText,
+      },
+      gapMatrix: matrix,
+      currentQuestionIndex: 0,
+      attempts: [],
+      retakeDeltas: [],
+      status: 'in-progress',
+      updatedAt: new Date().toISOString(),
+    });
+
+    const { result } = renderHook(() => useStudioWorkspace(), { wrapper });
+    act(() => {
+      result.current.updateProfile({
+        presetId: null,
+        roleTitle: 'Backend SDE-1 (CRED)',
+        targetCompany: 'CRED',
+      });
+    });
+
+    await waitFor(() => {
+      expect(result.current.activeSession?.id).toBe('existing-1');
+    });
+    expect(result.current.profile.roleTitle).toBe('Backend SDE-1 (CRED)');
+    expect(result.current.profile.targetCompany).toBe('CRED');
+  });
+
+  it('scores crisp single-turn 90s micro-retakes fairly without false Unverified Claim tags', async () => {
+    const preset = ROLE_PRESETS[0]!;
+    const profile: CandidateProfile = {
+      presetId: preset.id,
+      roleTitle: preset.title,
+      seniority: preset.seniority,
+      roundType: preset.roundType,
+      resumeText: preset.resumeText,
+      jobDescriptionText: preset.jobDescriptionText,
+    };
+    const gapMatrix = await createLocalGapAnalyzer().analyzeProfile(profile);
+    const question = gapMatrix.roadmap[0]!;
+    const evaluator = createLocalRubricEvaluator();
+
+    const attempt1 = await evaluator.evaluateAnswer({
+      question,
+      answerText:
+        'When checkout traffic hit 18,000 req/s, our team hit row-lock contention. I added Redis Lua idempotency checks and PostgreSQL advisory locks.',
+      followUpAnswerText: 'We chose bounded TTLs over 2PC so latency dropped from 420ms to 85ms.',
+      profile,
+      gapMatrix,
+    });
+
+    const attempt2 = await evaluator.evaluateAnswer({
+      question,
+      answerText:
+        'When checkout traffic hit 18,000 req/s, we faced 420ms p99 tail latency from row locks. I redesigned the idempotency layer with Redis Lua scripts and PostgreSQL advisory locks, cutting p99 latency to 85ms across $2.4M/day volume. Instead of distributed 2PC, I accepted bounded 45ms Redis TTL risk with database unique-key fallback.',
+      profile,
+      gapMatrix,
+      isMicroRetake: true,
+    });
+
+    expect(attempt2.overallScore).toBeGreaterThanOrEqual(attempt1.overallScore);
+    expect(attempt2.annotations.some((a) => a.tag === 'unverified-claim')).toBe(false);
+  });
 });

@@ -168,6 +168,26 @@ describe('resumeImprover', () => {
     expect(updated).toContain(first.improvedBullet);
     expect(updated).not.toContain(first.originalBullet);
   });
+
+  it('skips education and certification header lines and avoids forcing OS onto ML bullets', () => {
+    const profile: CandidateProfile = {
+      presetId: null,
+      roleTitle: 'System Engineer',
+      seniority: 'early-career',
+      roundType: 'technical',
+      resumeText: [
+        'B.Tech CSE (Batch 2026) | 8.1 CGPA | 0 Active Backlogs',
+        '- Built AI model for plant disease detection achieving 96% accuracy.',
+        '- Certifications: NPTEL Java Programming, Coursera Python Basics.',
+      ].join('\n'),
+      jobDescriptionText: 'Require Java, DBMS, SQL, OS fundamentals.',
+    };
+
+    const plan = generateResumeImprovements(profile);
+    expect(plan.suggestions.some((s) => /B\.Tech CSE/i.test(s.originalBullet))).toBe(false);
+    expect(plan.suggestions.some((s) => /Certifications:/i.test(s.originalBullet))).toBe(false);
+    expect(plan.suggestions.some((s) => /applying OS practices/i.test(s.improvedBullet))).toBe(false);
+  });
 });
 
 describe('applicationTrackerRepository & useJobTracker', () => {

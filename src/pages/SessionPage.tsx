@@ -428,18 +428,18 @@ export function SessionPage() {
             })}
           </div>
 
-          <div className="flex items-center gap-3 text-xs">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
             {answeredCount > 0 ? (
               <Link
                 to="/debrief"
-                className="font-mono text-muted hover:text-terracotta transition-colors"
+                className="font-mono text-muted hover:text-terracotta transition-colors whitespace-nowrap"
               >
                 Open debrief ({answeredCount}) →
               </Link>
             ) : null}
             <Link
               to="/workbench"
-              className="font-mono text-muted hover:text-ink transition-colors"
+              className="font-mono text-muted hover:text-ink transition-colors whitespace-nowrap"
             >
               Change Resume / JD
             </Link>

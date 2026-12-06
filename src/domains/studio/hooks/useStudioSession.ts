@@ -114,6 +114,9 @@ export function useStudioSession(
   const [localConfig, setLocalConfig] = useState<SessionStudioConfig>(() =>
     deriveInitialStudioConfig(session)
   );
+  const [syncedSessionId, setSyncedSessionId] = useState<string | null>(
+    () => session?.id ?? null
+  );
   const [manualDataSaver, setManualDataSaver] = useState<boolean>(
     () => session?.studioConfig?.deliveryMode === 'low-bandwidth'
   );
@@ -122,9 +125,17 @@ export function useStudioSession(
   const [pendingWhiteboardArtifact, setPendingWhiteboardArtifact] =
     useState<WhiteboardArtifact | null>(null);
 
+  const resolvedConfig = useMemo(() => {
+    if (session && syncedSessionId !== session.id) {
+      return deriveInitialStudioConfig(session);
+    }
+    return localConfig;
+  }, [session, syncedSessionId, localConfig]);
+
   useEffect(() => {
     if (!session) return;
     setLocalConfig(deriveInitialStudioConfig(session));
+    setSyncedSessionId(session.id);
     if (session.studioConfig?.deliveryMode === 'low-bandwidth') {
       setManualDataSaver(true);
     }
@@ -143,11 +154,11 @@ export function useStudioSession(
 
   const effectiveDeliveryMode: SessionDeliveryMode = bandwidthState.isLowBandwidth
     ? 'low-bandwidth'
-    : localConfig.deliveryMode;
+    : resolvedConfig.deliveryMode;
 
   // Compute dynamic difficulty progression from completed prior attempts in this session
   const { activeDifficulty, difficultyTransition } = useMemo(() => {
-    const baseDifficulty = localConfig.difficulty;
+    const baseDifficulty = resolvedConfig.difficulty;
     if (!session || session.attempts.length === 0) {
       return {
         activeDifficulty: baseDifficulty,
@@ -174,12 +185,12 @@ export function useStudioSession(
       activeDifficulty: transition.nextDifficulty,
       difficultyTransition: transition,
     };
-  }, [session, localConfig.difficulty]);
+  }, [session, resolvedConfig.difficulty]);
 
   const updateStudioConfig = useCallback(
     async (patch: Partial<SessionStudioConfig>) => {
       const next: SessionStudioConfig = {
-        ...localConfig,
+        ...resolvedConfig,
         ...patch,
       };
       if (patch.deliveryMode === 'low-bandwidth') {
@@ -189,6 +200,9 @@ export function useStudioSession(
       }
 
       setLocalConfig(next);
+      if (session) {
+        setSyncedSessionId(session.id);
+      }
 
       const active = await sessionRepository.loadActiveSession();
       if (active) {
@@ -206,7 +220,7 @@ export function useStudioSession(
         await sessionRepository.saveActiveSession(updatedSession);
       }
     },
-    [localConfig, sessionRepository]
+    [resolvedConfig, session, sessionRepository]
   );
 
   const handleSetManualDataSaver = useCallback(
@@ -215,12 +229,12 @@ export function useStudioSession(
       void updateStudioConfig({
         deliveryMode: enabled
           ? 'low-bandwidth'
-          : localConfig.deliveryMode === 'low-bandwidth'
+          : resolvedConfig.deliveryMode === 'low-bandwidth'
             ? 'text'
-            : localConfig.deliveryMode,
+            : resolvedConfig.deliveryMode,
       });
     },
-    [localConfig.deliveryMode, updateStudioConfig]
+    [resolvedConfig.deliveryMode, updateStudioConfig]
   );
 
   const enrichAttemptArtifacts = useCallback(
@@ -252,25 +266,25 @@ export function useStudioSession(
 
       const nextSession: InterviewSessionRecord = {
         ...active,
-        studioConfig: localConfig,
+        studioConfig: resolvedConfig,
         attempts: nextAttempts,
         updatedAt: new Date().toISOString(),
       };
       await sessionRepository.saveActiveSession(nextSession);
       return updatedAttempt;
     },
-    [localConfig, sessionRepository]
+    [resolvedConfig, sessionRepository]
   );
 
   const formatConfig = useMemo(
-    () => getFormatConfig(localConfig.formatId),
-    [localConfig.formatId]
+    () => getFormatConfig(resolvedConfig.formatId),
+    [resolvedConfig.formatId]
   );
   const personalityConfig = useMemo(
-    () => getPersonalityConfig(localConfig.personality),
-    [localConfig.personality]
+    () => getPersonalityConfig(resolvedConfig.personality),
+    [resolvedConfig.personality]
   );
-  const localeConfig = useMemo(() => getLocaleConfig(localConfig.locale), [localConfig.locale]);
+  const localeConfig = useMemo(() => getLocaleConfig(resolvedConfig.locale), [resolvedConfig.locale]);
   const difficultyConfig = useMemo(
     () => getDifficultyConfig(activeDifficulty),
     [activeDifficulty]
@@ -278,32 +292,32 @@ export function useStudioSession(
   const localeCoaching = useMemo(
     () =>
       getLocaleCoachingDisplay(
-        localConfig.locale,
-        localConfig.bilingualEvalMode ?? 'bilingual-coaching'
+        resolvedConfig.locale,
+        resolvedConfig.bilingualEvalMode ?? 'bilingual-coaching'
       ),
-    [localConfig.locale, localConfig.bilingualEvalMode]
+    [resolvedConfig.locale, resolvedConfig.bilingualEvalMode]
   );
 
   const frameQuestion = useCallback(
     (question: InterviewQuestion): string => {
       const formatted = framePromptForFormat(
         question.prompt,
-        localConfig.formatId,
-        localConfig.targetCompany
+        resolvedConfig.formatId,
+        resolvedConfig.targetCompany
       );
-      return applyDifficultyFraming(formatted, activeDifficulty, localConfig.formatId);
+      return applyDifficultyFraming(formatted, activeDifficulty, resolvedConfig.formatId);
     },
-    [localConfig.formatId, localConfig.targetCompany, activeDifficulty]
+    [resolvedConfig.formatId, resolvedConfig.targetCompany, activeDifficulty]
   );
 
   const frameFollowUpProbe = useCallback(
     (probeQuestion: string): string =>
-      applyPersonalityProbeFraming(probeQuestion, localConfig.personality),
-    [localConfig.personality]
+      applyPersonalityProbeFraming(probeQuestion, resolvedConfig.personality),
+    [resolvedConfig.personality]
   );
 
   return {
-    studioConfig: localConfig,
+    studioConfig: resolvedConfig,
     effectiveDeliveryMode,
     bandwidthState,
     manualDataSaver,

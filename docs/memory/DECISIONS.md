@@ -99,3 +99,11 @@
 - **Alternatives Researched**: Main-thread `eval` / `new Function`; embedding Monaco Editor + Excalidraw/ReactFlow (~1.5 MB+ bundle bloat).
 - **Rationale & Evidence**: Preserves fast page loads for low-bandwidth Indian students while preventing infinite loops or main-thread DOM/storage access during live coding.
 - **Trade-offs**: In-browser execution supports JavaScript directly (with TypeScript/pseudo-code trace templates and complexity checklist).
+
+## DEC-013: Single-Turn Micro-Retake Scoring Parity & Hydration Race Guards
+- **Date**: 2026-12-06
+- **Status**: Accepted
+- **Decision**: Add `isMicroRetake?: boolean` to `IRubricEvaluatorService.evaluateAnswer` so single-turn 90-second Attempt 2 responses containing >=2 quantitative metrics, first-person ownership, and trade-offs receive parity with multi-turn follow-up depth (`+6` STAR, `+8` metric density), prevent `[Unverified Claim]` false positives on Context sentences when neighboring Action sentences establish `"I"` ownership, and guard `useStudioWorkspace` / `useStudioSession` initial hydration against async overwrites (`hasUserMutatedRef` & `syncedSessionId`).
+- **Alternatives Researched**: Requiring a second adaptive follow-up turn during 90-second micro-retakes; removing follow-up bonus on Attempt 1.
+- **Rationale & Evidence**: Phase 3 `@verifier` caught Attempt 2 scoring lower (`85` vs `87`) solely due to lacking a follow-up turn, plus an async hydration race when deep-linking from `/tracker` to `/workbench` or opening `/session` with `technical` format.
+- **Trade-offs**: None; preserves 90-second single-turn retake speed while keeping scoring fair.

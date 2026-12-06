@@ -69,6 +69,7 @@ export function useMicroRetake(): UseMicroRetakeResult {
           answerText: answerText.trim(),
           profile: active.profile,
           gapMatrix: active.gapMatrix,
+          isMicroRetake: true,
         });
 
         const attempt2: AnswerAttempt = {

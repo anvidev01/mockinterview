@@ -133,7 +133,13 @@ function isHeaderOnlyLine(line: string): boolean {
   if (lower.startsWith('role:') && line.length < 85) {
     return true;
   }
+  if (/^(?:certifications|skills|education|coursework|achievements|summary)\s*:/i.test(line)) {
+    return true;
+  }
   if (/^[a-z\s/&]+:\s*$/i.test(line)) {
+    return true;
+  }
+  if (/^(?:b\.?tech|b\.?e\.?|m\.?tech|bca|mca|b\.?sc)\b/i.test(line) && /\b(?:cgpa|backlogs?|batch|202\d)\b/i.test(line)) {
     return true;
   }
   // Skip role/tenure header lines like "Senior Software Engineer | Ledger & API Platform (2022-Present)"

@@ -61,9 +61,13 @@ export function ClaimCredibilityPanel({
             CGPA / Academic
           </span>
           <p className="mt-1 font-mono text-sm tabular-nums font-medium text-ink">
-            {parsedResume.cgpa
-              ? `${parsedResume.cgpa.raw} (${parsedResume.cgpa.band})`
-              : parsedResume.effectiveCgpaBand ?? 'Not detected'}
+            {parsedResume.effectiveCgpaBand &&
+            parsedResume.cgpa &&
+            parsedResume.effectiveCgpaBand !== parsedResume.cgpa.band
+              ? `${parsedResume.effectiveCgpaBand} (override)`
+              : parsedResume.cgpa
+                ? `${parsedResume.cgpa.raw} (${parsedResume.cgpa.band})`
+                : parsedResume.effectiveCgpaBand ?? 'Not detected'}
           </p>
         </div>
 

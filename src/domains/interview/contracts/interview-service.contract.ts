@@ -32,6 +32,7 @@ export interface IRubricEvaluatorService {
     followUpAnswerText?: string;
     profile: CandidateProfile;
     gapMatrix: GapMatrix;
+    isMicroRetake?: boolean;
   }): Promise<RubricBreakdown>;
 
   computeRetakeDelta(params: {
