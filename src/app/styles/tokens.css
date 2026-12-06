@@ -60,3 +60,17 @@
     scroll-behavior: auto !important;
   }
 }
+
+@media print {
+  header,
+  footer,
+  .no-print {
+    display: none !important;
+  }
+
+  body,
+  main {
+    background-color: #ffffff !important;
+    color: #141413 !important;
+  }
+}

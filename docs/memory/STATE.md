@@ -1,17 +1,16 @@
 # Project State & Milestone Tracker (`STATE.md`)
 
 ## Current Phase
-- **Active Phase**: Rebuild Phase 4 Complete — Verified & Rated **9.25 / 10** (`@verifier`)
-- **Website Build Status**: Anti-slop rebuild verified end-to-end across `/`, `/workbench`, `/session`, `/debrief`, `/charter` (`f35e7d1`)
-- **Overall Verification Status**: `tsc --noEmit` (0 errors), `eslint .` (0 errors, 0 warnings), `vitest run` (15/15 pass), `vite build` (pass, 942ms), Live Browser Desktop (`1440x900`) & Mobile (`390x844`) verified (0 console/page/network errors, 0px clipping)
+- **Active Phase**: Full-Platform Phase 1 Complete & Shared Kernel Ready -> Launching Phase 2 Builders (`@core-builder`, `@interview-builder`, `@analytics-builder`)
+- **Website Build Status**: Milestone 2.0 shared kernel (`interview.types.ts`, `STORAGE_KEYS`, `localSessionRepository.ts`, route shell `/tracker`, `/privacy`, `/roadmap`, `/placement`) committed; ready for parallel domain/feature implementation
+- **Overall Verification Status**: `tsc --noEmit` (0 errors), `vitest run` (15/15 pass) on shared kernel
 
 ## Completed Milestones
 - [x] **Phase 0**: Inspected Git repository (`main`, `origin` `https://github.com/anvidev01/mockinterview.git`), created `GEMINI.md` and `docs/memory/` (`7ac4c16`, synced in `fbceaed`)
 - [x] **Phase 1**: Executed parallel live web research via `run_workflow` + Swarm (`@auditor`, `@market-researcher`, `@design-architect`) and logged `DEC-002`–`DEC-009` (`d9f8ede`, `fbceaed`)
-- [x] **Phase 2 (Rebuild)**: Stripped all audited AI-slop giveaways and rebuilt website in isolated `share` workspaces (`@ui-builder` 15 files, `@interactive-builder` 14 files) (`f35e7d1`)
-  - Removed: `30+` em-dash (`—`) hits, `Instrument Serif` thin italic-word headings, `--color-ochre` contrast failures (`3.5:1`), nested cards-inside-cards, `"Interactive Studio"` navbar badge, generic SaaS comparison copy, meta-developer footer jargon, and robotic rewrite templates.
-  - Added: `Bricolage Grotesque` + `#FAF9F6`/`#141413`/`#A8381B` WCAG AA tokens, asymmetric 5-band `HomePage`, inline Custom Resume+JD mode in `HeroMicroSimulator`, 4-step Requirement Coverage Bar, Hire Calibration scale (`Strong Hire` to `No Hire`), and flattened `divide-y` ledgers across `/workbench`, `/session`, `/debrief`, and `/charter`.
-- [x] **Phase 3 & 4 (Rebuild Verification)**: Passed live `/browser` verification and `@verifier` adversarial rating across all 4 criteria (`9.3`, `9.1`, `9.4`, `9.2` — **9.25 / 10** average)
+- [x] **Phase 2 (Rebuild)**: Stripped all audited AI-slop giveaways and rebuilt website in isolated `share` workspaces (`f35e7d1`)
+- [x] **Phase 3 & 4 (Rebuild Verification)**: Passed live `/browser` verification and `@verifier` adversarial rating (`9.25 / 10` average, `3a2ac5f`)
+- [x] **Platform Phase 1 (Architecture & Kernel)**: Completed `@researcher` & `@architect` Indian placement/bilingual/low-bandwidth/sandbox/placement spec (`DEC-010`–`DEC-012`) and landed Milestone 2.0 shared contracts + routes
 
 ## Verification Log
 - `7ac4c16`: Phase 0 governance & decision tracking files committed cleanly on `main`.

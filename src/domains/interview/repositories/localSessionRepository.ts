@@ -1,8 +1,12 @@
-import type { ISessionRepository } from '@/domains/interview/contracts/interview-service.contract';
+import {
+  STORAGE_KEYS,
+  type ISessionRepository,
+} from '@/domains/interview/contracts/interview-service.contract';
 import type { InterviewSessionRecord, RolePreset } from '@/domains/interview/types/interview.types';
 import { ROLE_PRESETS } from '@/domains/interview/repositories/presets';
 
-export const ACTIVE_SESSION_STORAGE_KEY = 'mocklingo_active_session_v1';
+export const ACTIVE_SESSION_STORAGE_KEY = STORAGE_KEYS.activeSession;
+export const SESSION_HISTORY_STORAGE_KEY = STORAGE_KEYS.sessionHistory;
 export const SESSION_UPDATED_EVENT = 'mocklingo:session-updated';
 
 function getSafeStorage(): Storage | null {
@@ -81,6 +85,25 @@ export function createLocalSessionRepository(): ISessionRepository {
       }
       try {
         storage.setItem(ACTIVE_SESSION_STORAGE_KEY, JSON.stringify(session));
+        if (session.status === 'completed' || session.attempts.length > 0) {
+          const rawHistory = storage.getItem(SESSION_HISTORY_STORAGE_KEY);
+          let history: InterviewSessionRecord[] = [];
+          if (rawHistory) {
+            try {
+              const parsed = JSON.parse(rawHistory) as unknown;
+              if (Array.isArray(parsed)) {
+                history = parsed.filter(isValidSessionRecord);
+              }
+            } catch {
+              history = [];
+            }
+          }
+          const filtered = history.filter((item) => item.id !== session.id);
+          storage.setItem(
+            SESSION_HISTORY_STORAGE_KEY,
+            JSON.stringify([session, ...filtered].slice(0, 20))
+          );
+        }
         notifySessionUpdated();
       } catch {
         // Ignore storage quota or private-browsing write failures cleanly.
@@ -94,6 +117,56 @@ export function createLocalSessionRepository(): ISessionRepository {
       }
       try {
         storage.removeItem(ACTIVE_SESSION_STORAGE_KEY);
+        notifySessionUpdated();
+      } catch {
+        // Ignore storage errors cleanly.
+      }
+    },
+
+    async listSessionHistory(): Promise<InterviewSessionRecord[]> {
+      const storage = getSafeStorage();
+      if (!storage) {
+        return [];
+      }
+      try {
+        const raw = storage.getItem(SESSION_HISTORY_STORAGE_KEY);
+        if (!raw) {
+          return [];
+        }
+        const parsed: unknown = JSON.parse(raw);
+        return Array.isArray(parsed) ? parsed.filter(isValidSessionRecord) : [];
+      } catch {
+        return [];
+      }
+    },
+
+    async appendSessionHistory(session: InterviewSessionRecord): Promise<void> {
+      const storage = getSafeStorage();
+      if (!storage) {
+        return;
+      }
+      try {
+        const existing = await this.listSessionHistory?.();
+        const filtered = (existing ?? []).filter((item) => item.id !== session.id);
+        storage.setItem(
+          SESSION_HISTORY_STORAGE_KEY,
+          JSON.stringify([session, ...filtered].slice(0, 20))
+        );
+        notifySessionUpdated();
+      } catch {
+        // Ignore storage write failures cleanly.
+      }
+    },
+
+    async clearAllStudioStorage(): Promise<void> {
+      const storage = getSafeStorage();
+      if (!storage) {
+        return;
+      }
+      try {
+        Object.values(STORAGE_KEYS).forEach((key) => {
+          storage.removeItem(key);
+        });
         notifySessionUpdated();
       } catch {
         // Ignore storage errors cleanly.

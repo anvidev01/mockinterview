@@ -41,11 +41,24 @@ export interface IRubricEvaluatorService {
   }): RetakeDelta;
 }
 
+export const STORAGE_KEYS = {
+  activeSession: 'mocklingo_active_session_v1',
+  sessionHistory: 'mocklingo_session_history_v1',
+  resumeAudit: 'mocklingo_resume_audit_v1',
+  jobTracker: 'mocklingo_job_tracker_v1',
+  roadmap: 'mocklingo_roadmap_v1',
+  placement: 'mocklingo_placement_v1',
+  privacyPrefs: 'mocklingo_privacy_prefs_v1',
+} as const;
+
 export interface ISessionRepository {
   listPresets(): Promise<RolePreset[]>;
   loadActiveSession(): Promise<InterviewSessionRecord | null>;
   saveActiveSession(session: InterviewSessionRecord): Promise<void>;
   clearActiveSession(): Promise<void>;
+  listSessionHistory?(): Promise<InterviewSessionRecord[]>;
+  appendSessionHistory?(session: InterviewSessionRecord): Promise<void>;
+  clearAllStudioStorage?(): Promise<void>;
 }
 
 export interface StudioEngineServices {

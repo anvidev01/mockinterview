@@ -189,3 +189,22 @@ tests/
 - **Palette**: `#FAF9F6` (`paper`), `#F2EFE9` (`surface`), `#FFFFFF` (`surface-raised`), `#DED9CE` (`hairline`), `#C2BBB0` (`hairline-strong`), `#141413` (`ink`, 17.5:1), `#524F4A` (`muted`, 7.74:1), `#635F59` (`subtle`, 6.02:1), `#A8381B` (`terracotta` sole accent, 6.14:1, `-hover: #8C2D14`, `-soft: #F9ECE8`), semantic rubric-only `--color-forest: #1B5E3A`, `--color-amber: #854D0E`, `--color-crimson: #991B1B`.
 - **Typography**: `Bricolage Grotesque` (600/700 display, `-0.035em` H1), `Plus Jakarta Sans` (UI/body), `Newsreader` (strictly interviewer prompt quotes & transcript excerpts), `JetBrains Mono` (`tabular-nums`).
 - **5-Band Asymmetric `/` Rhythm**: Product-first `5/7` Hero -> Full-bleed 4-col `divide-x` Architecture Rail -> `5/7` Gap-to-Probe Split Spec -> `7/5` Cited Transcript & Retake Delta Matrix -> Clean 3-col Calibration Spec Table & Launch Strip.
+
+---
+
+## 6. Full-Platform Expansion Architecture (Indian Placement, Studio & Analytics)
+
+### A. Domain & Route Architecture (`@architect`)
+- **Shared Kernel (`src/domains/interview/`)**: Preserves existing Phase 1 engine & DI contracts; adds extended platform unions (`InterviewFormatId` across all 12 formats, `InterviewerPersonality`, `DifficultyLevel`, `SessionDeliveryMode`, `PracticeLocale`, `ExtendedRubricAxisId`, `ApplicationStage`), `STORAGE_KEYS`, and `listSessionHistory` / `appendSessionHistory` / `clearAllStudioStorage`.
+- **Career & Resume Domain (`src/domains/resume/` -> `/workbench`, `/tracker`, `/privacy`)**:
+  - `resumeParser.ts`, `compatibilityScorer.ts`, `claimCredibilityChecker.ts` (flags toy CRUD/clone titles, missing metrics, CGPA/branch-switch probes), `resumeImprover.ts` (bullet upgrades + ATS keyword fills), `applicationTrackerRepository.ts`, `privacyVaultRepository.ts`.
+- **Interview Studio Domain (`src/domains/studio/` -> `/session`)**:
+  - `formatCatalog.ts` (12 formats: `hr`, `behavioral`, `technical`, `managerial`, `coding`, `dsa`, `system-design`, `company-specific`, `internship`, `campus-placement`, `experienced`, `general`), `personalityCatalog.ts` (4 personalities), `localeCatalog.ts` (`en-IN`, `hi-IN`, `hinglish`, `ta-IN`, `te-IN`, `mr-IN`, `bn-IN`, `kn-IN`), `difficultyEngine.ts`, `bandwidthDetector.ts` (`navigator.connection` + Data-Saver toggle), `codingSandboxRunner.ts` (isolated Blob Web Worker + 1500ms timeout), `telemetryAnalyzer.ts` (WPM, fillers, pauses, opt-in camera luminance/framing).
+- **Analytics & Placement Domain (`src/domains/analytics/` -> `/debrief`, `/roadmap`, `/placement`)**:
+  - `extendedReportScorer.ts` (Technical Correctness, Depth, JD Relevance, Problem-Solving, Communication, Structure, strengths/weaknesses/missed concepts, improved answers, actionable steps), `roadmapEngine.ts` (recurring gap tracker + phased practice roadmap), `readinessGamifier.ts` (readiness XP, streaks, earned milestones), `reportExporter.ts` (Markdown/JSON + print-ready PDF + RFC-4180 formula-safe CSV), `placementRepository.ts` (branch/tier readiness, offer funnel, batch gaps).
+
+### B. Worker Ownership Boundary (Phase 2)
+- **Coordinator**: `src/domains/interview/**`, `src/app/**`, `src/shared/**`, `HomePage.tsx`, `CharterPage.tsx`, `HeroMicroSimulator.tsx`.
+- **`@core-builder`**: `src/domains/resume/**`, `src/features/workbench/**`, `src/features/tracker/**`, `src/features/privacy/**`, `WorkbenchPage.tsx`, `TrackerPage.tsx`, `PrivacyPage.tsx`, `tests/unit/resumeDomain.test.ts`.
+- **`@interview-builder`**: `src/domains/studio/**`, `src/features/session/**`, `SessionPage.tsx`, `tests/unit/studioDomain.test.ts`.
+- **`@analytics-builder`**: `src/domains/analytics/**`, `src/features/debrief/**`, `src/features/roadmap/**`, `src/features/placement/**`, `DebriefPage.tsx`, `RoadmapPage.tsx`, `PlacementPage.tsx`, `tests/unit/analyticsDomain.test.ts`.

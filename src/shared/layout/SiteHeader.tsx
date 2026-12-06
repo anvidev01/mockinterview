@@ -8,7 +8,9 @@ const NAV_ITEMS = [
   { to: '/workbench', label: 'Workbench' },
   { to: '/session', label: 'Session' },
   { to: '/debrief', label: 'Debrief' },
-  { to: '/charter', label: 'Charter' },
+  { to: '/roadmap', label: 'Roadmap' },
+  { to: '/tracker', label: 'Tracker' },
+  { to: '/placement', label: 'Placement' },
 ];
 
 export function SiteHeader() {
@@ -25,7 +27,7 @@ export function SiteHeader() {
           Mocklingo
         </Link>
 
-        <nav className="hidden md:flex items-center gap-6 h-full" aria-label="Primary navigation">
+        <nav className="hidden lg:flex items-center gap-5 h-full" aria-label="Primary navigation">
           {NAV_ITEMS.map((item) => (
             <NavLink
               key={item.to}
@@ -33,7 +35,7 @@ export function SiteHeader() {
               end={item.to === '/'}
               className={({ isActive }) =>
                 cn(
-                  'inline-flex h-full items-center border-b-2 px-1 text-sm transition-colors duration-100',
+                  'inline-flex h-full items-center border-b-2 px-0.5 text-[13px] whitespace-nowrap transition-colors duration-100',
                   isActive
                     ? 'border-terracotta text-ink font-medium'
                     : 'border-transparent text-muted hover:text-ink'
@@ -47,15 +49,21 @@ export function SiteHeader() {
 
         <div className="flex items-center gap-3">
           <Link
+            to="/privacy"
+            className="hidden sm:inline-flex items-center text-xs text-muted hover:text-ink transition-colors"
+          >
+            Privacy
+          </Link>
+          <Link
             to="/workbench"
-            className="hidden sm:inline-flex items-center justify-center h-9 px-3.5 rounded-[4px] bg-terracotta text-paper text-xs font-medium hover:bg-terracotta-hover transition-colors"
+            className="hidden sm:inline-flex items-center justify-center h-9 px-3.5 rounded-[4px] bg-terracotta text-paper text-xs font-medium hover:bg-terracotta-hover transition-colors whitespace-nowrap"
           >
             Open Workbench
           </Link>
           <button
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
-            className="md:hidden inline-flex items-center justify-center h-9 w-9 border border-hairline-strong bg-surface text-ink rounded-[4px] cursor-pointer"
+            className="lg:hidden inline-flex items-center justify-center h-9 w-9 border border-hairline-strong bg-surface text-ink rounded-[4px] cursor-pointer"
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={mobileOpen}
           >
@@ -65,7 +73,7 @@ export function SiteHeader() {
       </div>
 
       {mobileOpen ? (
-        <div className="md:hidden border-t border-hairline bg-paper px-4 py-3 space-y-1">
+        <div className="lg:hidden border-t border-hairline bg-paper px-4 py-3 space-y-1">
           {NAV_ITEMS.map((item) => (
             <NavLink
               key={item.to}
@@ -84,6 +92,34 @@ export function SiteHeader() {
               {item.label}
             </NavLink>
           ))}
+          <NavLink
+            to="/privacy"
+            onClick={() => setMobileOpen(false)}
+            className={({ isActive }) =>
+              cn(
+                'block border-l-2 px-3 py-2 text-sm',
+                isActive
+                  ? 'border-terracotta bg-surface text-ink font-medium'
+                  : 'border-transparent text-muted hover:text-ink hover:bg-surface'
+              )
+            }
+          >
+            Privacy Vault
+          </NavLink>
+          <NavLink
+            to="/charter"
+            onClick={() => setMobileOpen(false)}
+            className={({ isActive }) =>
+              cn(
+                'block border-l-2 px-3 py-2 text-sm',
+                isActive
+                  ? 'border-terracotta bg-surface text-ink font-medium'
+                  : 'border-transparent text-muted hover:text-ink hover:bg-surface'
+              )
+            }
+          >
+            Rubric Charter
+          </NavLink>
           <div className="pt-2">
             <Link
               to="/workbench"

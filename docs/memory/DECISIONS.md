@@ -75,3 +75,27 @@
 - **Alternatives Researched**: Preset-only hero preview; raw `0-100` numeric score without hiring-committee calibration.
 - **Rationale & Evidence**: `@market-researcher` teardown of Hello Interview, Interviewing.io, ClearRound, Expert Hire, Huru, Linear, Stripe, and Vercel showed hero-first live input + committee verdict calibration + step coverage bars are top conversion and trust drivers.
 - **Trade-offs**: Adds compact preset/custom tab toggling inside the Hero stage; kept clean via `divide-y` internal framing.
+
+## DEC-010: Full-Platform Modular Domain Separation (`resume`, `studio`, `analytics`)
+- **Date**: 2026-12-06
+- **Status**: Accepted
+- **Decision**: Extend the existing `src/domains/interview/` kernel with three cleanly separated domain packages (`src/domains/resume/`, `src/domains/studio/`, `src/domains/analytics/`) and dedicated routes (`/tracker`, `/privacy`, `/roadmap`, `/placement`) alongside `/workbench`, `/session`, `/debrief`, and `/charter`.
+- **Alternatives Researched**: Merging all features into existing `interview/` files; introducing Redux/Zustand global stores.
+- **Rationale & Evidence**: Preserves 100% of verified Phase 1 engine tests while enforcing disjoint file ownership across 3 concurrent Swarm workers (`@core-builder`, `@interview-builder`, `@analytics-builder`) using `localStorage` repositories + custom event sync (`SESSION_UPDATED_EVENT`).
+- **Trade-offs**: Lightweight `STORAGE_KEYS` contract alignment required at Milestone 2.0 before worker fan-out.
+
+## DEC-011: Indian Placement Calibration, Multilingual Support & Low-Bandwidth Fallback
+- **Date**: 2026-12-06
+- **Status**: Accepted
+- **Decision**: Support Indian campus Service (`TCS/Infosys/Wipro/Accenture`) vs Product (`Flipkart/Razorpay/Zoho/CRED/Swiggy`) bars with CGPA/branch/project-ownership checks; parameterize `en-IN`, `hi-IN`, `hinglish`, `ta-IN`, `te-IN`, `mr-IN`, `bn-IN`, `kn-IN` with separate `bilingual-coaching` vs `strict-english` evaluation; and auto-detect `navigator.connection` (`saveData` / `2g` / `3g`) alongside a manual Data-Saver toggle that disables camera/avatar loops.
+- **Alternatives Researched**: Single English-only prompt bank; mandatory WebRTC camera streaming.
+- **Rationale & Evidence**: `@researcher` teardown showed Indian campus candidates frequently switch between code-switched Hinglish/regional practice and tight 2G/3G hostel networks where heavy video loops break sessions.
+- **Trade-offs**: Browser Web Speech API lacks a native Hinglish BCP-47 tag, so `hinglish` maps STT to `en-IN`/`hi-IN` while scoring Romanized Hindi + English technical nouns fairly.
+
+## DEC-012: Isolated Blob Web Worker Coding Sandbox & Lightweight SVG Whiteboard
+- **Date**: 2026-12-06
+- **Status**: Accepted
+- **Decision**: Run candidate JavaScript in an isolated `Blob` Web Worker with a `1500ms` `worker.terminate()` infinite-loop guard (plus safe test-harness fallback in headless unit test environments), and build the System-Design Whiteboard using pure React + SVG + pointer events on a `16px` grid with keyboard-accessible fallback and JSON graph export.
+- **Alternatives Researched**: Main-thread `eval` / `new Function`; embedding Monaco Editor + Excalidraw/ReactFlow (~1.5 MB+ bundle bloat).
+- **Rationale & Evidence**: Preserves fast page loads for low-bandwidth Indian students while preventing infinite loops or main-thread DOM/storage access during live coding.
+- **Trade-offs**: In-browser execution supports JavaScript directly (with TypeScript/pseudo-code trace templates and complexity checklist).

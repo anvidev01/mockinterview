@@ -34,6 +34,12 @@ export interface CandidateProfile {
   roundType: InterviewRoundType;
   resumeText: string;
   jobDescriptionText: string;
+  formatId?: InterviewFormatId;
+  targetCompany?: string;
+  practiceLocale?: PracticeLocale;
+  cgpaBand?: '<6.5' | '6.5-7.5' | '7.5-8.5' | '8.5+';
+  branch?: string;
+  activeBacklogs?: boolean;
 }
 
 export interface GapItem {
@@ -111,6 +117,11 @@ export interface AnswerAttempt {
   followUp: AdaptiveFollowUp | null;
   followUpAnswerText?: string;
   rubric: RubricBreakdown;
+  difficultyAtTurn?: DifficultyLevel;
+  transcriptSegments?: TranscriptSegment[];
+  telemetry?: PresentationTelemetry;
+  codingArtifact?: CodingArtifact;
+  whiteboardArtifact?: WhiteboardArtifact;
 }
 
 export interface RetakeDelta {
@@ -137,4 +148,112 @@ export interface InterviewSessionRecord {
   retakeDeltas: RetakeDelta[];
   status: 'idle' | 'in-progress' | 'completed';
   updatedAt: string;
+  studioConfig?: SessionStudioConfig;
+}
+
+// --- Full-Platform Extension Contracts (Milestone 2.0) ---
+
+export type InterviewFormatId =
+  | 'hr'
+  | 'behavioral'
+  | 'technical'
+  | 'managerial'
+  | 'coding'
+  | 'dsa'
+  | 'system-design'
+  | 'company-specific'
+  | 'internship'
+  | 'campus-placement'
+  | 'experienced'
+  | 'general';
+
+export type InterviewerPersonality =
+  | 'supportive-mentor'
+  | 'direct-bar-raiser'
+  | 'curious-architect'
+  | 'rapid-fire-hr';
+
+export type DifficultyLevel = 'foundation' | 'standard' | 'stretch' | 'bar-raiser';
+
+export type SessionDeliveryMode = 'avatar' | 'voice' | 'audio-only' | 'text' | 'low-bandwidth';
+
+export type PracticeLocale =
+  | 'en-IN'
+  | 'hi-IN'
+  | 'hinglish'
+  | 'ta-IN'
+  | 'te-IN'
+  | 'mr-IN'
+  | 'bn-IN'
+  | 'kn-IN';
+
+export type ExtendedRubricAxisId =
+  | 'technical-correctness'
+  | 'depth'
+  | 'jd-relevance'
+  | 'problem-solving'
+  | 'communication'
+  | 'structure';
+
+export type ApplicationStage =
+  | 'saved'
+  | 'applied'
+  | 'oa'
+  | 'interview'
+  | 'offer'
+  | 'rejected';
+
+export interface SessionStudioConfig {
+  formatId: InterviewFormatId;
+  personality: InterviewerPersonality;
+  difficulty: DifficultyLevel;
+  deliveryMode: SessionDeliveryMode;
+  locale: PracticeLocale;
+  bilingualEvalMode?: 'bilingual-coaching' | 'strict-english';
+  targetCompany?: string;
+}
+
+export interface TranscriptSegment {
+  id: string;
+  speaker: 'interviewer' | 'candidate';
+  text: string;
+  startOffsetMs: number;
+  endOffsetMs: number;
+  locale: PracticeLocale;
+}
+
+export interface PresentationTelemetry {
+  wpm: number;
+  fillerCount: number;
+  pauseCount: number;
+  durationSeconds: number;
+  micActive: boolean;
+  cameraEnabled: boolean;
+  lightingStatus: 'good' | 'dim' | 'off';
+  framingStatus: 'centered' | 'off-center' | 'off';
+}
+
+export interface CodingArtifact {
+  language: 'javascript' | 'typescript-pseudo';
+  problemId: string;
+  problemTitle: string;
+  code: string;
+  passedTests: number;
+  totalTests: number;
+  complexityNote: string;
+}
+
+export interface WhiteboardArtifact {
+  nodes: Array<{ id: string; label: string; kind: string; x: number; y: number }>;
+  edges: Array<{ id: string; from: string; to: string; label?: string }>;
+  scaleNotes: string;
+}
+
+export interface CandidateProfilePlatformPatch {
+  formatId?: InterviewFormatId;
+  targetCompany?: string;
+  practiceLocale?: PracticeLocale;
+  cgpaBand?: '<6.5' | '6.5-7.5' | '7.5-8.5' | '8.5+';
+  branch?: string;
+  activeBacklogs?: boolean;
 }

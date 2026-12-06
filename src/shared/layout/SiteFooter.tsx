@@ -26,26 +26,31 @@ export function SiteFooter() {
           </div>
 
           <div className="md:col-span-3 space-y-2">
-            <h2 className="font-mono text-[11px] uppercase tracking-wider text-subtle">Studio</h2>
+            <h2 className="font-mono text-[11px] uppercase tracking-wider text-subtle">Platform</h2>
             <ul className="space-y-1.5 text-sm">
               <li>
-                <Link to="/" className="text-ink hover:text-terracotta transition-colors">
-                  Overview &amp; Micro-Probe
-                </Link>
-              </li>
-              <li>
                 <Link to="/workbench" className="text-ink hover:text-terracotta transition-colors">
-                  Resume + JD Workbench
+                  Resume &amp; JD Workbench
                 </Link>
               </li>
               <li>
                 <Link to="/session" className="text-ink hover:text-terracotta transition-colors">
-                  Adaptive Session Room
+                  Adaptive Interview Studio
                 </Link>
               </li>
               <li>
                 <Link to="/debrief" className="text-ink hover:text-terracotta transition-colors">
-                  Cited Rubric &amp; Retakes
+                  Cited Debrief &amp; Retakes
+                </Link>
+              </li>
+              <li>
+                <Link to="/roadmap" className="text-ink hover:text-terracotta transition-colors">
+                  Knowledge-Gap Roadmap
+                </Link>
+              </li>
+              <li>
+                <Link to="/tracker" className="text-ink hover:text-terracotta transition-colors">
+                  Job Application Tracker
                 </Link>
               </li>
             </ul>
@@ -53,17 +58,22 @@ export function SiteFooter() {
 
           <div className="md:col-span-3 space-y-2">
             <h2 className="font-mono text-[11px] uppercase tracking-wider text-subtle">
-              Methodology &amp; Trust
+              Campus &amp; Trust
             </h2>
             <ul className="space-y-1.5 text-sm">
               <li>
-                <Link to="/charter" className="text-ink hover:text-terracotta transition-colors">
-                  Rubric Calibration Charter
+                <Link to="/placement" className="text-ink hover:text-terracotta transition-colors">
+                  College Placement Dashboard
                 </Link>
               </li>
               <li>
-                <Link to="/charter#privacy" className="text-ink hover:text-terracotta transition-colors">
-                  Local Data &amp; Privacy Guarantees
+                <Link to="/privacy" className="text-ink hover:text-terracotta transition-colors">
+                  Privacy &amp; Data Vault
+                </Link>
+              </li>
+              <li>
+                <Link to="/charter" className="text-ink hover:text-terracotta transition-colors">
+                  Rubric Calibration Charter
                 </Link>
               </li>
               <li>
